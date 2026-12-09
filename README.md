@@ -32,14 +32,14 @@ ve hasta konforunu gözeten bir otonom robota devretmenin simülasyon ortamında
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│                         Görev Katmanı (planlanan)                    │
+│               Görev Katmanı: medinav_navigation/hastane_gorev.py     │
 │   hedef seçimi: config/hospital_locations.yaml  (18 adlandırılmış    │
 │   poz: hasta odaları, hemşire istasyonu, radyoloji, acil, eczane…)  │
 └──────────────────────────────┬───────────────────────────────────────┘
                                │ hedef poz (map çerçevesi)
 ┌──────────────────────────────▼───────────────────────────────────────┐
-│          Navigasyon Katmanı (planlanan): move_base + AMCL            │
-│          global planlayıcı · DWA yerel planlayıcı · costmap         │
+│          Navigasyon Katmanı: medinav_navigation (move_base + AMCL)   │
+│          NavFn global · DWA yerel planlayıcı · costmap · harita     │
 └──────────────────────────────┬───────────────────────────────────────┘
                                │ /cmd_vel           ▲ /scan, /odom, /tf
 ┌──────────────────────────────▼────────────────────┴──────────────────┐
@@ -60,6 +60,7 @@ ve hasta konforunu gözeten bir otonom robota devretmenin simülasyon ortamında
 |---|---|
 | `medinav_gazebo` | Hastane dünyası (`worlds/`), birim/hedef konumları (`config/hospital_locations.yaml`), dünya üreteci (`scripts/build_hospital_world.py`), ana başlatma dosyası (`launch/hospital_world.launch`) |
 | `medinav_description` | Waffle + taşıma platformu URDF/Xacro modeli (`urdf/medinav_carrier.urdf.xacro`), RViz'de model inceleme |
+| `medinav_navigation` | Hastane haritası (`maps/`), AMCL + move_base ayarları (`config/`), `navigation.launch`, görev betiği `hastane_gorev.py`, harita üreteci `build_map.py` |
 | `turtlebot3_*` | TurtleBot3 açıklama, mesaj, bringup ve klavye teleop paketleri (depo içinde, ek kurulum gerektirmez) |
 | `models/` | Hastane ve insan modelleri: `Nurse`, `FemaleVisitorSit`, `MalePatientBed`, `BPCart`, `BedsideTable`, `Chair` |
 
@@ -70,8 +71,9 @@ Taşıma görevinde "hedefe en kısa sürede varmak" tek ölçüt değildir; tas
   Gazebo'da kaymaması için sürtünme parametreleri ayarlanmıştır.
 - **Ölçülebilir konfor:** Oturak merkezine `patient_seat_frame` referans çerçevesi yerleştirilmiştir. Bu çerçeve
   üzerinden hastanın maruz kaldığı **ivme ve sarsıntı (jerk)** değerleri ölçülerek hız/ivme limitleri belirlenecektir.
-- **Yumuşak hareket:** Navigasyon fazında doğrusal/açısal ivme limitleri düşük tutulacak, ani duruş ve keskin
-  dönüşlerden kaçınılacaktır.
+- **Yumuşak hareket:** Yerel planlayıcı (DWA), TurtleBot3 varsayılanlarından çok daha düşük limitlerle çalışır:
+  en fazla 0.22 m/s ve 0.8 rad/s hız, 0.4 m/s² doğrusal ve 1.0 rad/s² açısal ivme. Geri vites kullanılmaz.
+  Duvar ve mobilyalara 0.6 m'lik şişirme (inflation) bölgesiyle mesafe korunur.
 - **Algılama sürekliliği:** Platform dikmelerinin çarpışma (collision) modeli yoktur, böylece LiDAR görüşü kapanmaz.
 - **Geniş koridorlar:** Kat planındaki 3.2 m koridorlar ve 2.0 m kapılar, taşıma platformlu robotun güvenli
   manevra yapabileceği şekilde seçilmiştir.
@@ -83,9 +85,10 @@ Taşıma görevinde "hedefe en kısa sürede varmak" tek ölçüt değildir; tas
 | 1 | Hastane ortamı (Gazebo dünyası + hedef konumları) | ✅ Tamamlandı |
 | 2 | Hasta taşıma platformlu robot modeli (URDF/Xacro) | ✅ Tamamlandı |
 | 3 | Teleop ile manuel sürüş | ✅ Tamamlandı |
-| 4 | SLAM ile hastane haritasının çıkarılması (gmapping) | ⏳ Planlandı |
-| 5 | AMCL + move_base ile otonom navigasyon | ⏳ Planlandı |
-| 6 | Görev yöneticisi + konfor metrikleri | ⏳ Planlandı |
+| 4 | Hastane haritası (dünya geometrisinden birebir üretilir; SLAM isteğe bağlı) | ✅ Tamamlandı |
+| 5 | AMCL + move_base ile otonom navigasyon | ✅ Tamamlandı |
+| 6 | Görev yöneticisi (`hastane_gorev.py`: adlandırılmış noktalar arası sıralı görev) | 🟡 Temel sürüm hazır |
+| 7 | Konfor metrikleri (ivme/sarsıntı ölçümü) | ⏳ Planlandı |
 
 ---
 
@@ -201,22 +204,45 @@ Betik `worlds/hospital_medinav.world` ve `config/hospital_locations.yaml` dosyal
 rosrun medinav_gazebo build_hospital_world.py
 ```
 
-### 5.5 SLAM ile haritalama (Faz 4, planlandı)
-Faz tamamlandığında aşağıdaki akış kullanılacaktır:
+### 5.5 Otonom navigasyon
+Haritayı SLAM ile çıkarmak gerekmez. `maps/hospital.pgm`, Gazebo dünyasındaki tüm çarpışma geometrisinden
+birebir üretilmiştir: duvarlar, bankolar, yataklar, sandalyeler, arabalar ve insan modelleri.
+
 ```bash
 # T1: simülasyon
 roslaunch medinav_gazebo hospital_world.launch
-# T2: gmapping
-rosrun gmapping slam_gmapping scan:=scan _base_frame:=base_footprint _odom_frame:=odom
-# T3: teleop ile katı gez
-roslaunch turtlebot3_teleop turtlebot3_teleop_key.launch
-# T4: haritayı kaydet
-rosrun map_server map_saver -f ~/hospital_map
+# T2: harita + AMCL + move_base + RViz
+roslaunch medinav_navigation navigation.launch
+```
+RViz'de **2D Nav Goal** aracıyla haritada bir noktaya tıklayarak robotu gönderebilirsiniz.
+
+> Robotu farklı bir başlangıç pozunda başlatırsanız aynı `x`, `y`, `yaw` değerlerini `navigation.launch` dosyasına
+> da verin. Örnek: `navigation.launch x:=0 y:=0 yaw:=0`. Ya da RViz'deki **2D Pose Estimate** aracını kullanın.
+
+### 5.6 Görev betiği: hastane birimleri arasında taşıma
+`hastane_gorev.py`, hedefleri `medinav_gazebo/config/hospital_locations.yaml` dosyasındaki 18 adlandırılmış noktadan
+okur ve sırayla `move_base`'e gönderir:
+
+```bash
+# T3: tek hedef
+rosrun medinav_navigation hastane_gorev.py radyoloji
+# Sıralı görev: Hasta Odası 3 → Radyoloji → Başlangıç
+rosrun medinav_navigation hastane_gorev.py hasta_odasi_3 radyoloji baslangic
+# Koordinatla: x y yaw (map çerçevesi, metre / radyan)
+rosrun medinav_navigation hastane_gorev.py 3.5 -2.0 1.57
+# Argümansız çalıştırınca kullanım ve tüm nokta adları listelenir
+rosrun medinav_navigation hastane_gorev.py
 ```
 
-### 5.6 Otonom navigasyon (Faz 5, planlandı)
-AMCL + `move_base` yapılandırması bu fazda `medinav_navigation` paketi olarak eklenecektir.
-Hedef pozlar `config/hospital_locations.yaml` dosyasından okunacaktır.
+Tanımlı noktalar: `baslangic`, `hasta_odasi_1`…`hasta_odasi_4`, `hemsire_istasyonu`, `bekleme_salonu`,
+`radyoloji`, `acil_triyaj`, `eczane_depo`, `fizik_tedavi`, `koridor_merkez`, `kavsak_bati`, `kavsak_dogu`,
+`bati_kanat_kuzey`, `bati_kanat_guney`, `dogu_kanat_kuzey`, `dogu_kanat_guney`.
+
+### 5.7 Dünya değişirse haritayı yeniden üretme
+```bash
+rosrun medinav_gazebo build_hospital_world.py     # dünya + hedef noktaları
+rosrun medinav_navigation build_map.py            # maps/hospital.pgm + hospital.yaml
+```
 
 ---
 
@@ -234,6 +260,8 @@ medinav/
     │   ├── rviz/  scripts/  worlds/
     ├── medinav_description/     # taşıma platformlu robot modeli
     │   ├── launch/  rviz/  urdf/
+    ├── medinav_navigation/      # harita, AMCL, move_base, görev betiği
+    │   ├── config/  launch/  maps/  rviz/  scripts/
     ├── turtlebot3_description/  turtlebot3_msgs/
     └── turtlebot3_bringup/      turtlebot3_teleop/
 ```
@@ -274,9 +302,9 @@ GitHub'da **Compare & pull request** ile PR açın ve en az bir ekip arkadaşın
 **Çakışmaları önlemek için kurallar:**
 - İşe başlamadan önce ve PR açmadan önce `git pull origin main` (veya `git rebase main`) ile dalınızı güncelleyin.
 - Herkes kendi sorumluluk alanındaki pakette çalışır (bkz. [Ekip tablosu](#2-ekip-üyeleri-ve-iş-bölümü)).
-  Yeni bir faz için yeni paket açın (örn. `medinav_navigation`, `medinav_slam`).
-- `worlds/hospital_medinav.world` ve `config/hospital_locations.yaml` **otomatik üretilir**. Bunları elle
-  düzenlemeyin; `scripts/build_hospital_world.py` betiğini değiştirip yeniden üretin.
+  Yeni bir faz için yeni paket açın (örn. `medinav_slam`, `medinav_comfort`).
+- `worlds/hospital_medinav.world`, `config/hospital_locations.yaml` ve `maps/hospital.*` **otomatik üretilir**.
+  Bunları elle düzenlemeyin; üretici betikleri değiştirip yeniden üretin (bkz. 5.7).
 - `build/`, `devel/`, `*.bag` gibi çıktılar `.gitignore` ile dışarıda tutulur. Bunları commit etmeyin.
 - Yeni bir Python düğümü eklerken `chmod +x` uygulayın ve paketin `CMakeLists.txt` dosyasındaki
   `catkin_install_python(...)` listesine ekleyin.

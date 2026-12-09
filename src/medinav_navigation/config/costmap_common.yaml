@@ -1,0 +1,15 @@
+# MediNav ortak costmap ayarlari (Waffle + hasta tasima platformu)
+# Footprint = Waffle govdesi ile tasiyici plakanin birlesimi + 1 cm pay
+#   plaka: x [-0.30, 0.20], y [-0.21, 0.21] (bkz. medinav_description/urdf/carrier_platform.xacro)
+footprint: [[-0.31, -0.22], [-0.31, 0.22], [0.21, 0.22], [0.21, -0.22]]
+footprint_padding: 0.0
+
+obstacle_layer:
+  observation_sources: scan
+  scan: {sensor_frame: base_scan, data_type: LaserScan, topic: scan,
+         marking: true, clearing: true, obstacle_range: 3.0, raytrace_range: 3.5}
+
+# Hasta tasirken duvar/mobilyaya yaklasmayi cezalandir (kapilar 2.0 m, koridor 3.2 m)
+inflation_layer:
+  inflation_radius: 0.60
+  cost_scaling_factor: 4.0
