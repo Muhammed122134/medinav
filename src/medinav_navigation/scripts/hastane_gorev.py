@@ -17,6 +17,7 @@ Kullanim:
 
 import os
 import sys
+import time
 
 import actionlib
 import rospkg
@@ -95,6 +96,10 @@ def main():
         sys.exit(__doc__ + "\nTanimli noktalar: " + ", ".join(NOKTALAR))
     hedefler = argumanlari_coz(args)
     rospy.init_node("hastane_gorev")
+    # Simulasyonda (use_sim_time) /clock gelene kadar zaman 0 okunur; o anda
+    # hesaplanan zaman asimlari saat atlayinca hemen dolmus sayilir. Saati bekle.
+    while not rospy.is_shutdown() and rospy.Time.now().is_zero():
+        time.sleep(0.05)
 
     client = actionlib.SimpleActionClient("move_base", MoveBaseAction)
     rospy.loginfo("move_base bekleniyor...")

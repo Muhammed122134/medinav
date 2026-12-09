@@ -15,6 +15,12 @@
     <param name="initial_pose_x" value="$(arg x)"/>
     <param name="initial_pose_y" value="$(arg y)"/>
     <param name="initial_pose_a" value="$(arg yaw)"/>
+    <!-- Robot bilinen pozda dogar: baslangic belirsizligi kucuk (std 0.1 m, ~6 derece).
+         Varsayilan (0.5 m) ile AMCL ilk metrelerde 0.4 m'ye varan hata yapip robotu
+         Hasta Odasi 1 kapisinda takiliyordu. -->
+    <param name="initial_cov_xx" value="0.01"/>
+    <param name="initial_cov_yy" value="0.01"/>
+    <param name="initial_cov_aa" value="0.01"/>
   </node>
 
   <node pkg="move_base" type="move_base" name="move_base" output="screen" respawn="false">
