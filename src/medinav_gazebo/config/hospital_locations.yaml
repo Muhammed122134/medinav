@@ -1,0 +1,114 @@
+# OTOMATIK URETILDI: scripts/build_hospital_world.py - elle duzenlemeyin;
+# script icindeki UNITS listesini degistirip yeniden calistirin.
+# Cerceve: map (= Gazebo dunya cercevesi). x, y: metre | yaw: radyan (0 = +x)
+# center: birimin geometrik merkezi | x/y/yaw: robotun gidecegi hedef poz
+frame_id: map
+locations:
+  baslangic:
+    label: "Baslangic / Sarj Noktasi (Hasta Odasi 1)"
+    center: [-14.85, 9.50]
+    x: -13.40
+    y: 8.00
+    yaw: 0.0000
+  hasta_odasi_1:
+    label: "Hasta Odasi 1 - Yatak Ucu"
+    center: [-14.85, 9.50]
+    x: -14.41
+    y: 9.50
+    yaw: 3.1416
+  hasta_odasi_2:
+    label: "Hasta Odasi 2 - Yatak Ucu"
+    center: [-14.85, 3.75]
+    x: -14.41
+    y: 3.75
+    yaw: 3.1416
+  hasta_odasi_3:
+    label: "Hasta Odasi 3 - Yatak Ucu"
+    center: [-6.50, 5.05]
+    x: -6.50
+    y: 5.41
+    yaw: 1.5708
+  hasta_odasi_4:
+    label: "Hasta Odasi 4 - Yatak Ucu"
+    center: [6.50, 5.05]
+    x: 6.50
+    y: 5.41
+    yaw: 1.5708
+  hemsire_istasyonu:
+    label: "Ana Hemsire Istasyonu - Banko Onu"
+    center: [0.00, 5.05]
+    x: 0.00
+    y: 3.30
+    yaw: 1.5708
+  bekleme_salonu:
+    label: "Bekleme Salonu / Poliklinik Girisi"
+    center: [0.00, -5.60]
+    x: 0.00
+    y: -3.50
+    yaw: -1.5708
+  radyoloji:
+    label: "Radyoloji ve Goruntuleme (MR / Rontgen)"
+    center: [14.85, 0.00]
+    x: 14.30
+    y: 1.00
+    yaw: 0.0000
+  acil_triyaj:
+    label: "Acil Mudahale / Triyaj"
+    center: [14.85, 8.50]
+    x: 14.40
+    y: 8.50
+    yaw: 0.0000
+  eczane_depo:
+    label: "Eczane ve Tibbi Ekipman Deposu"
+    center: [14.85, -8.50]
+    x: 14.00
+    y: -8.50
+    yaw: 0.0000
+  fizik_tedavi:
+    label: "Fizik Tedavi / Rehabilitasyon"
+    center: [-14.85, -7.75]
+    x: -14.60
+    y: -6.50
+    yaw: 3.1416
+  koridor_merkez:
+    label: "Ana Arter Koridoru - Merkez"
+    center: [0.00, 0.00]
+    x: 0.00
+    y: 0.00
+    yaw: 0.0000
+  kavsak_bati:
+    label: "Bati Kanat / Arter Kavsagi"
+    center: [-10.60, 0.00]
+    x: -10.60
+    y: 0.00
+    yaw: 0.0000
+  kavsak_dogu:
+    label: "Dogu Kanat / Arter Kavsagi"
+    center: [10.60, 0.00]
+    x: 10.60
+    y: 0.00
+    yaw: 0.0000
+  bati_kanat_kuzey:
+    label: "Bati Kanat Koridoru - Kuzey"
+    center: [-10.60, 9.00]
+    x: -10.60
+    y: 9.00
+    yaw: -1.5708
+  bati_kanat_guney:
+    label: "Bati Kanat Koridoru - Guney"
+    center: [-10.60, -9.00]
+    x: -10.60
+    y: -9.00
+    yaw: 1.5708
+  dogu_kanat_kuzey:
+    label: "Dogu Kanat Koridoru - Kuzey"
+    center: [10.60, 9.00]
+    x: 10.60
+    y: 9.00
+    yaw: -1.5708
+  dogu_kanat_guney:
+    label: "Dogu Kanat Koridoru - Guney"
+    center: [10.60, -9.00]
+    x: 10.60
+    y: -9.00
+    yaw: 1.5708

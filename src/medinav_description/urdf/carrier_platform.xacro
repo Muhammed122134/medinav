@@ -1,0 +1,214 @@
+<?xml version="1.0"?>
+<!--
+  MediNav hasta tasima platformu (temsili tekerlekli sandalye / koltuk modulu)
+  TurtleBot3 Waffle base_link'ine sabit (fixed) eklem ile baglanir.
+
+  Tasarim kurallari:
+  * LDS LIDAR tarama duzlemi base_link'te z=0.122 (yerden 0.132 m). Platformun
+    TUM collision geometrisi z >= plate_z (0.20) uzerindedir; boylece LIDAR robotun
+    kendi platformunu engel olarak gormez.
+  * Tasiyici dikmeler (posts) SADECE gorseldir (collision yok): LIDAR'a ~0.15 m
+    mesafedeler ve collision olsalardi taramada gorunurlerdi.
+  * Agirlik merkezi teker ekseninin (x=0) arkasinda, arka tekerlerin (x=-0.177)
+    onunde tutulur -> frenlemede one devrilme riski dusuk.
+
+  Navigasyon footprint'i (base_footprint cercevesi, plaka dis hatti):
+    x: [plate_x - plate_l/2, plate_x + plate_l/2] = [-0.30, 0.20]
+    y: [-plate_w/2, plate_w/2]                    = [-0.21, 0.21]
+-->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!-- ===== Olculer (base_link cercevesi, metre / kg) ===== -->
+  <xacro:property name="plate_l" value="0.50"/>
+  <xacro:property name="plate_w" value="0.42"/>
+  <xacro:property name="plate_t" value="0.02"/>
+  <xacro:property name="plate_x" value="-0.05"/>
+  <xacro:property name="plate_z" value="0.20"/>   <!-- plaka alt yuzu -->
+  <xacro:property name="plate_top" value="${plate_z + plate_t}"/>
+  <xacro:property name="base_top"  value="0.094"/> <!-- waffle govde ust yuzu -->
+
+  <xacro:property name="seat_l" value="0.36"/>
+  <xacro:property name="seat_t" value="0.06"/>
+  <xacro:property name="back_h" value="0.40"/>
+
+  <xacro:property name="m_plate"   value="0.60"/>
+  <xacro:property name="m_seat"    value="0.35"/>
+  <xacro:property name="m_back"    value="0.15"/>
+  <xacro:property name="m_arm"     value="0.05"/>
+  <xacro:property name="m_patient" value="1.50"/>  <!-- temsili olcek -->
+
+  <!-- ===== Yardimci makrolar ===== -->
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertial>
+      <mass value="${m}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="${m*(y*y+z*z)/12}" ixy="0" ixz="0"
+               iyy="${m*(x*x+z*z)/12}" iyz="0"
+               izz="${m*(x*x+y*y)/12}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Collision'li kutu link + base_link'e fixed joint -->
+  <xacro:macro name="carrier_box" params="name parent x y z sx sy sz m material gz_material">
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+      <origin xyz="${x} ${y} ${z}" rpy="0 0 0"/>
+    </joint>
+    <link name="${name}_link">
+      <visual>
+        <geometry><box size="${sx} ${sy} ${sz}"/></geometry>
+        <material name="${material}"/>
+      </visual>
+      <collision>
+        <geometry><box size="${sx} ${sy} ${sz}"/></geometry>
+      </collision>
+      <xacro:box_inertia m="${m}" x="${sx}" y="${sy}" z="${sz}"/>
+    </link>
+    <gazebo reference="${name}_link">
+      <material>${gz_material}</material>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- ===== Ana makro ===== -->
+  <xacro:macro name="medinav_carrier" params="parent:=base_link with_patient:=true">
+
+    <material name="medinav_frame"><color rgba="0.75 0.75 0.78 1"/></material>
+    <material name="medinav_seat"><color rgba="0.05 0.35 0.65 1"/></material>
+    <material name="medinav_patient"><color rgba="0.85 0.85 0.95 1"/></material>
+    <material name="medinav_skin"><color rgba="0.90 0.72 0.60 1"/></material>
+
+    <!-- Tasiyici plaka (footprint'i belirleyen parca) -->
+    <xacro:carrier_box name="carrier_plate" parent="${parent}"
+                       x="${plate_x}" y="0" z="${plate_z + plate_t/2}"
+                       sx="${plate_l}" sy="${plate_w}" sz="${plate_t}"
+                       m="${m_plate}" material="medinav_frame" gz_material="Gazebo/Grey"/>
+
+    <!-- Dikmeler: yalnizca gorsel (LIDAR'i kapatmasin diye collision yok) -->
+    <link name="carrier_posts_link">
+      <xacro:property name="post_h" value="${plate_z - base_top}"/>
+      <visual>
+        <origin xyz="0.04 0.11 0" rpy="0 0 0"/>
+        <geometry><cylinder radius="0.010" length="${post_h}"/></geometry>
+        <material name="medinav_frame"/>
+      </visual>
+      <visual>
+        <origin xyz="0.04 -0.11 0" rpy="0 0 0"/>
+        <geometry><cylinder radius="0.010" length="${post_h}"/></geometry>
+        <material name="medinav_frame"/>
+      </visual>
+      <visual>
+        <origin xyz="-0.17 0.11 0" rpy="0 0 0"/>
+        <geometry><cylinder radius="0.010" length="${post_h}"/></geometry>
+        <material name="medinav_frame"/>
+      </visual>
+      <visual>
+        <origin xyz="-0.17 -0.11 0" rpy="0 0 0"/>
+        <geometry><cylinder radius="0.010" length="${post_h}"/></geometry>
+        <material name="medinav_frame"/>
+      </visual>
+      <inertial>
+        <mass value="0.05"/>
+        <origin xyz="0 0 0"/>
+        <inertia ixx="1e-5" ixy="0" ixz="0" iyy="1e-5" iyz="0" izz="1e-5"/>
+      </inertial>
+    </link>
+    <joint name="carrier_posts_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="carrier_posts_link"/>
+      <origin xyz="0 0 ${base_top + (plate_z - base_top)/2}" rpy="0 0 0"/>
+    </joint>
+    <gazebo reference="carrier_posts_link">
+      <material>Gazebo/Grey</material>
+    </gazebo>
+
+    <!-- Oturak minderi -->
+    <xacro:carrier_box name="carrier_seat" parent="${parent}"
+                       x="-0.04" y="0" z="${plate_top + seat_t/2}"
+                       sx="${seat_l}" sy="0.38" sz="${seat_t}"
+                       m="${m_seat}" material="medinav_seat" gz_material="Gazebo/Blue"/>
+
+    <!-- Sirtlik -->
+    <xacro:carrier_box name="carrier_backrest" parent="${parent}"
+                       x="-0.27" y="0" z="${plate_top + back_h/2}"
+                       sx="0.04" sy="0.38" sz="${back_h}"
+                       m="${m_back}" material="medinav_seat" gz_material="Gazebo/Blue"/>
+
+    <!-- Kolcaklar (yan korumalar: hastanin yana kaymasini engeller) -->
+    <xacro:carrier_box name="carrier_arm_left" parent="${parent}"
+                       x="-0.08" y="0.195" z="${plate_top + 0.085}"
+                       sx="0.32" sy="0.025" sz="0.17"
+                       m="${m_arm}" material="medinav_frame" gz_material="Gazebo/Grey"/>
+    <xacro:carrier_box name="carrier_arm_right" parent="${parent}"
+                       x="-0.08" y="-0.195" z="${plate_top + 0.085}"
+                       sx="0.32" sy="0.025" sz="0.17"
+                       m="${m_arm}" material="medinav_frame" gz_material="Gazebo/Grey"/>
+
+    <!-- Itme kolu (gorsel) -->
+    <link name="carrier_handle_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="0.012" length="0.40"/></geometry>
+        <material name="medinav_frame"/>
+      </visual>
+      <inertial>
+        <mass value="0.02"/>
+        <origin xyz="0 0 0"/>
+        <inertia ixx="1e-5" ixy="0" ixz="0" iyy="1e-5" iyz="0" izz="1e-5"/>
+      </inertial>
+    </link>
+    <joint name="carrier_handle_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="carrier_handle_link"/>
+      <origin xyz="-0.30 0 ${plate_top + back_h + 0.02}" rpy="0 0 0"/>
+    </joint>
+    <gazebo reference="carrier_handle_link">
+      <material>Gazebo/Grey</material>
+    </gazebo>
+
+    <!-- Hasta konfor olcumu icin referans cerceve (oturak merkezi).
+         Faz 3/4'te sarsinti (jerk) analizinde IMU verisi bu noktaya tasinabilir. -->
+    <link name="patient_seat_frame"/>
+    <joint name="patient_seat_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="patient_seat_frame"/>
+      <origin xyz="-0.04 0 ${plate_top + seat_t}" rpy="0 0 0"/>
+    </joint>
+
+    <!-- Temsili oturan hasta (istege bagli) -->
+    <xacro:if value="${with_patient}">
+      <xacro:carrier_box name="patient_thighs" parent="${parent}"
+                         x="0.0" y="0" z="${plate_top + seat_t + 0.05}"
+                         sx="0.26" sy="0.28" sz="0.10"
+                         m="${m_patient*0.30}" material="medinav_patient" gz_material="Gazebo/White"/>
+      <xacro:carrier_box name="patient_torso" parent="${parent}"
+                         x="-0.15" y="0" z="${plate_top + seat_t + 0.20}"
+                         sx="0.18" sy="0.30" sz="0.40"
+                         m="${m_patient*0.60}" material="medinav_patient" gz_material="Gazebo/White"/>
+      <link name="patient_head_link">
+        <visual>
+          <geometry><sphere radius="0.085"/></geometry>
+          <material name="medinav_skin"/>
+        </visual>
+        <collision>
+          <geometry><sphere radius="0.085"/></geometry>
+        </collision>
+        <inertial>
+          <mass value="${m_patient*0.10}"/>
+          <origin xyz="0 0 0"/>
+          <inertia ixx="${0.4*m_patient*0.10*0.085*0.085}" ixy="0" ixz="0"
+                   iyy="${0.4*m_patient*0.10*0.085*0.085}" iyz="0"
+                   izz="${0.4*m_patient*0.10*0.085*0.085}"/>
+        </inertial>
+      </link>
+      <joint name="patient_head_joint" type="fixed">
+        <parent link="${parent}"/>
+        <child link="patient_head_link"/>
+        <origin xyz="-0.15 0 ${plate_top + seat_t + 0.40 + 0.09}" rpy="0 0 0"/>
+      </joint>
+      <gazebo reference="patient_head_link">
+        <material>Gazebo/Orange</material>
+      </gazebo>
+    </xacro:if>
+  </xacro:macro>
+</robot>

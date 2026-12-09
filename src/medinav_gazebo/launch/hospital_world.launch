@@ -1,0 +1,57 @@
+<launch>
+  <!-- MediNav: H tipi 35 m x 25 m hastane kati (3.2 m ana arter + 2 kanat koridoru;
+       4 hasta odasi, ana hemsire istasyonu, bekleme salonu/poliklinik, radyoloji,
+       acil triyaj, eczane/depo, fizik tedavi) ve hasta tasima platformlu TurtleBot3 Waffle.
+       Dunya + hedef noktalari: rosrun medinav_gazebo build_hospital_world.py -->
+
+  <!-- Robot secimi -->
+  <arg name="carrier"      default="true"  doc="true: Waffle + tasima platformu, false: duz TurtleBot3"/>
+  <arg name="with_patient" default="true"  doc="Platform uzerinde temsili hasta"/>
+  <arg name="model"        default="waffle" doc="carrier:=false iken: burger | waffle | waffle_pi"/>
+
+  <!-- Baslangic pozu: Hasta Odasi 1, kapi yanina (bati kanat koridoru)
+       (config/hospital_locations.yaml -> baslangic) -->
+  <arg name="x"   default="-13.4"/>
+  <arg name="y"   default="8.0"/>
+  <arg name="z"   default="0.0"/>
+  <arg name="yaw" default="0.0"/>
+
+  <arg name="gui"    default="true"/>
+  <arg name="paused" default="false"/>
+  <arg name="rviz"   default="false"/>
+  <arg name="world"  default="$(find medinav_gazebo)/worlds/hospital_medinav.world"
+       doc="Sadece eski oda icin: $(find medinav_gazebo)/worlds/hospital_oda4.world"/>
+
+  <!-- Depo kokundeki models/ (Nurse, FemaleVisitorSit, MalePatientBed, BPCart, ...)
+       klasorunu Gazebo model yoluna ekler; elle kopyalama gerekmez -->
+  <env name="GAZEBO_MODEL_PATH"
+       value="$(find medinav_gazebo)/../../models:$(optenv GAZEBO_MODEL_PATH)"/>
+
+  <!-- Gazebo -->
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name"   value="$(arg world)"/>
+    <arg name="paused"       value="$(arg paused)"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="gui"          value="$(arg gui)"/>
+    <arg name="headless"     value="false"/>
+    <arg name="debug"        value="false"/>
+  </include>
+
+  <!-- Robot tanimi -->
+  <param if="$(arg carrier)" name="robot_description"
+         command="$(find xacro)/xacro '$(find medinav_description)/urdf/medinav_carrier.urdf.xacro' with_patient:=$(arg with_patient)"/>
+  <param unless="$(arg carrier)" name="robot_description"
+         command="$(find xacro)/xacro '$(find turtlebot3_description)/urdf/turtlebot3_$(arg model).urdf.xacro'"/>
+
+  <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher">
+    <param name="publish_frequency" type="double" value="50.0"/>
+  </node>
+
+  <!-- Robotu Gazebo'ya yerlestir -->
+  <node pkg="gazebo_ros" type="spawn_model" name="spawn_medinav" output="screen"
+        args="-urdf -param robot_description -model medinav_robot
+              -x $(arg x) -y $(arg y) -z $(arg z) -Y $(arg yaw)"/>
+
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find medinav_gazebo)/rviz/medinav_sim.rviz"/>
+</launch>

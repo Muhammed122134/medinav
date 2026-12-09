@@ -1,0 +1,35 @@
+# --- catkin calisma alani ciktilari ---
+build/
+devel/
+install/
+build_isolated/
+devel_isolated/
+install_isolated/
+logs/
+.catkin_tools/
+.catkin_workspace
+CATKIN_IGNORE
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# --- ROS / Gazebo calisma zamani ---
+*.bag
+*.bag.active
+*.orig.bag
+.ros/
+.gazebo/
+*.log
+core
+core.*
+
+# --- Editor / isletim sistemi ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

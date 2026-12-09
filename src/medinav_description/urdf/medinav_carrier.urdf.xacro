@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!-- MediNav: TurtleBot3 Waffle + hasta tasima platformu -->
+<robot name="medinav_carrier" xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:arg name="with_patient" default="true"/>
+
+  <!-- Standart Waffle govdesi, tekerlekleri, LIDAR, IMU, kamera ve Gazebo eklentileri -->
+  <xacro:include filename="$(find turtlebot3_description)/urdf/turtlebot3_waffle.urdf.xacro"/>
+
+  <!-- Tasima platformu -->
+  <xacro:include filename="$(find medinav_description)/urdf/carrier_platform.xacro"/>
+  <xacro:medinav_carrier parent="base_link" with_patient="$(arg with_patient)"/>
+
+  <!-- Gazebo surtunme duzeltmesi (yuklu robot icin):
+       Stok waffle simulasyonunda tekerler mu=0.1 ve arka tekerlekler surtunmeli SABIT kutu.
+       Platform + hasta yukuyle teker patinaj yapip robot komut hizina ulasamiyor.
+       Tekerlere kaucuk benzeri surtunme, arka tekerleklere ~0 surtunme (serbest donen teker). -->
+  <gazebo reference="wheel_left_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+  <gazebo reference="wheel_right_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+  <gazebo reference="caster_back_left_link">
+    <mu1>0.0</mu1>
+    <mu2>0.0</mu2>
+  </gazebo>
+  <gazebo reference="caster_back_right_link">
+    <mu1>0.0</mu1>
+    <mu2>0.0</mu2>
+  </gazebo>
+</robot>
