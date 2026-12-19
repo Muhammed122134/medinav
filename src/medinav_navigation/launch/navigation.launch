@@ -12,6 +12,8 @@
   <arg name="robot2_y"    default="9.0"/>
   <arg name="robot2_yaw"  default="-1.5708"/>
   <arg name="coordinator" default="true" doc="Robotlar arasi koordinasyon + gorev dagitici"/>
+  <arg name="sim"         default="true"
+       doc="true: AMCL baslangic pozlari Gazebo'daki gercek pozdan alinir (robotN_x/y/yaw yedek)"/>
   <arg name="rviz"        default="true"/>
 
   <!-- Tek, ortak harita sunucusu: /map (frame: map) -->
@@ -36,6 +38,13 @@
         name="fleet_coordinator" output="screen">
     <!-- Python ciktisi tamponlanmasin: karar loglari (BEKLE/DEVAM, atama) terminale aninda dussun -->
     <env name="PYTHONUNBUFFERED" value="1"/>
+    <rosparam if="$(arg robot2)" param="robots">[robot1, robot2]</rosparam>
+    <rosparam unless="$(arg robot2)" param="robots">[robot1]</rosparam>
+  </node>
+
+  <!-- Simulasyon: navigasyon Gazebo kapatilmadan yeniden acilsa bile AMCL dogru pozla baslar -->
+  <node if="$(arg sim)" pkg="medinav_navigation" type="sim_initial_pose.py" name="sim_initial_pose"
+        output="screen">
     <rosparam if="$(arg robot2)" param="robots">[robot1, robot2]</rosparam>
     <rosparam unless="$(arg robot2)" param="robots">[robot1]</rosparam>
   </node>

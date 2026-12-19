@@ -33,6 +33,11 @@
   <env name="GAZEBO_MODEL_PATH"
        value="$(find medinav_gazebo)/../../models:$(optenv GAZEBO_MODEL_PATH)"/>
 
+  <!-- /clock varsayilan olarak her fizik adiminda (1000 Hz) yayinlanir ve use_sim_time kullanan
+       her dugum (amcl, move_base, rviz, koordinator, ...) hepsini isler. Navigasyon 10 Hz
+       calistigi icin 100 Hz yeterli; Gazebo eklentileri kendi ic saatini kullanir. -->
+  <param name="/gazebo/pub_clock_frequency" value="100"/>
+
   <!-- Gazebo -->
   <include file="$(find gazebo_ros)/launch/empty_world.launch">
     <arg name="world_name"   value="$(arg world)"/>

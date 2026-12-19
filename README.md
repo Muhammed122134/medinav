@@ -79,7 +79,8 @@ Taşıma görevinde "hedefe en kısa sürede varmak" tek ölçüt değildir; tas
 - **Ölçülebilir konfor:** Oturak merkezine `patient_seat_frame` referans çerçevesi yerleştirilmiştir. Bu çerçeve
   üzerinden hastanın maruz kaldığı **ivme ve sarsıntı (jerk)** değerleri ölçülerek hız/ivme limitleri belirlenecektir.
 - **Yumuşak hareket:** Yerel planlayıcı (DWA), TurtleBot3 varsayılanlarından çok daha düşük limitlerle çalışır:
-  en fazla 0.22 m/s ve 0.8 rad/s hız, 0.4 m/s² doğrusal ve 1.0 rad/s² açısal ivme. Geri vites kullanılmaz.
+  en fazla 0.22 m/s ve 0.8 rad/s hız, 0.4 m/s² doğrusal ve 1.0 rad/s² açısal ivme. Geri vites yalnızca
+  dar yerlerde hizalanmak için ve en fazla 0.05 m/s ile kullanılır.
   Duvar ve mobilyalara 0.6 m'lik şişirme (inflation) bölgesiyle mesafe korunur.
 - **Algılama sürekliliği:** Platform dikmelerinin çarpışma (collision) modeli yoktur, böylece LiDAR görüşü kapanmaz.
 - **Geniş koridorlar:** Kat planındaki 3.2 m koridorlar ve 2.0 m kapılar, taşıma platformlu robotun güvenli

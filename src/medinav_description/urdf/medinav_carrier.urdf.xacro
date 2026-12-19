@@ -13,7 +13,10 @@
   <!-- Gazebo surtunme duzeltmesi (yuklu robot icin):
        Stok waffle simulasyonunda tekerler mu=0.1 ve arka tekerlekler surtunmeli SABIT kutu.
        Platform + hasta yukuyle teker patinaj yapip robot komut hizina ulasamiyor.
-       Tekerlere kaucuk benzeri surtunme, arka tekerleklere ~0 surtunme (serbest donen teker). -->
+       Tekerlere kaucuk benzeri surtunme (mu=1.0).
+       Arka tekerlekler (sabit kutu) stok deger mu=0.1: surtunmesiz (0) iken arka taraf yana
+       serbestce kayiyor ve robot bosta, komut yokken kendi etrafinda donuyordu
+       (olculen: 0.002-0.006 rad/s, 7 dakikada ~135 derece). -->
   <gazebo reference="wheel_left_link">
     <mu1>1.0</mu1>
     <mu2>1.0</mu2>
@@ -23,11 +26,11 @@
     <mu2>1.0</mu2>
   </gazebo>
   <gazebo reference="caster_back_left_link">
-    <mu1>0.0</mu1>
-    <mu2>0.0</mu2>
+    <mu1>0.1</mu1>
+    <mu2>0.1</mu2>
   </gazebo>
   <gazebo reference="caster_back_right_link">
-    <mu1>0.0</mu1>
-    <mu2>0.0</mu2>
+    <mu1>0.1</mu1>
+    <mu2>0.1</mu2>
   </gazebo>
 </robot>

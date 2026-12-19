@@ -1,9 +1,11 @@
 # Hasta konforu icin TurtleBot3 Waffle varsayilanlarindan daha yumusak limitler:
 #   hiz 0.26 -> 0.22 m/s, donus 1.82 -> 0.8 rad/s,
-#   ivme 2.5 -> 0.4 m/s^2, acisal ivme 3.2 -> 1.0 rad/s^2, geri vites yok.
+#   ivme 2.5 -> 0.4 m/s^2, acisal ivme 3.2 -> 1.0 rad/s^2, geri vites en fazla 0.05 m/s.
 DWAPlannerROS:
   max_vel_x: 0.22
-  min_vel_x: 0.0
+  # Cok yavas geri vites: dar kapida kasaya sikisan robot hafifce geri cekilip hizalanabilir.
+  # Hasta Odasi 1 cikisi, 4 zor baslangic yonunde: geri vitessiz 1 basarisiz, -0.05 ile 4/4.
+  min_vel_x: -0.05
   max_vel_y: 0.0
   min_vel_y: 0.0
   max_vel_trans: 0.22

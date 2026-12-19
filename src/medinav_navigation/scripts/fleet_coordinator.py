@@ -33,6 +33,7 @@ import math
 import threading
 
 import dynamic_reconfigure.client
+import numpy as np
 import rospy
 import tf2_ros
 from geometry_msgs.msg import PoseStamped
@@ -65,11 +66,13 @@ def seg_dist(p, a, b):
 
 
 def footprint_grid(step=0.05):
+    """Ayak izi icini dolduran nokta izgarasi, (N, 2) dizi."""
     x0, x1, y0, y1 = FOOTPRINT
     m = FOOTPRINT_MARGIN
-    xs = [x0 - m + i * step for i in range(int((x1 - x0 + 2 * m) / step) + 1)]
-    ys = [y0 - m + j * step for j in range(int((y1 - y0 + 2 * m) / step) + 1)]
-    return [(x, y) for x in xs for y in ys]
+    xs = np.arange(x0 - m, x1 + m + 1e-9, step)
+    ys = np.arange(y0 - m, y1 + m + 1e-9, step)
+    gx, gy = np.meshgrid(xs, ys)
+    return np.c_[gx.ravel(), gy.ravel()]
 
 
 class RobotView(object):
@@ -147,12 +150,14 @@ class FleetCoordinator(object):
         self.tf_lis = tf2_ros.TransformListener(self.tf_buf)
         self.fp = footprint_grid()
         n_ring = int(2 * math.pi * CLEAR_RADIUS / 0.04)
-        self.ring = [(CLEAR_RADIUS * math.cos(2 * math.pi * k / n_ring),
-                      CLEAR_RADIUS * math.sin(2 * math.pi * k / n_ring), 0.1) for k in range(n_ring)]
+        ang = np.linspace(0.0, 2 * math.pi, n_ring, endpoint=False)
+        ring = np.c_[CLEAR_RADIUS * np.cos(ang), CLEAR_RADIUS * np.sin(ang), np.full(n_ring, 0.1)]
+        # Halka her robotun kendi cercevesinde ayni: bir kez paketlenir, yalnizca baslik degisir
+        self.ring_msg = point_cloud2.create_cloud_xyz32(Header(), ring.astype(np.float32).tolist())
 
         self.status_pub = rospy.Publisher("/fleet/status", String, queue_size=1)
         self.events_pub = rospy.Publisher("/fleet/task_events", String, queue_size=10)
-        self.agents = {n: RobotAgent(n, self.frame) for n in self.names}
+        self.agents = {n: RobotAgent(n, self.frame, tf_buffer=self.tf_buf) for n in self.names}
         self.busy = set()
         self.queue = collections.deque()
         rospy.Subscriber("/fleet/task_request", String, self._task_request_cb)
@@ -183,18 +188,20 @@ class FleetCoordinator(object):
             c, s = math.cos(-ryaw), math.sin(-ryaw)
             pts = []
             for o in self.robots.values():
-                if o is r or o.pose is None or dist(r.pose, o.pose) > MARK_RANGE:
+                if o is r or o.pose is None or dist(r.pose, o.pose) > MARK_RANGE + 1.0:
                     continue
                 ox, oy, oyaw = o.pose
                 oc, os_ = math.cos(oyaw), math.sin(oyaw)
-                for fx, fy in self.fp:
-                    wx, wy = ox + fx * oc - fy * os_, oy + fx * os_ + fy * oc
-                    dx, dy = wx - rx, wy - ry
-                    # Nokta bazinda menzil: tum izler temizleme halkasinin icinde kalir
-                    if dx * dx + dy * dy <= MARK_RANGE * MARK_RANGE:
-                        pts.append((dx * c - dy * s, dx * s + dy * c, 0.1))
+                fx, fy = self.fp[:, 0], self.fp[:, 1]
+                dx = ox + fx * oc - fy * os_ - rx          # dunya -> gozlemci robot
+                dy = oy + fx * os_ + fy * oc - ry
+                near = dx * dx + dy * dy <= MARK_RANGE * MARK_RANGE   # tum izler halkanin icinde
+                lx, ly = dx[near] * c - dy[near] * s, dx[near] * s + dy[near] * c
+                pts.append(np.c_[lx, ly, np.full(lx.size, 0.1)])
             h = Header(stamp=r.stamp, frame_id="%s/base_footprint" % r.name)
-            r.clear_pub.publish(point_cloud2.create_cloud_xyz32(h, self.ring))
+            self.ring_msg.header = h
+            r.clear_pub.publish(self.ring_msg)
+            pts = np.vstack(pts).astype(np.float32).tolist() if pts else []
             r.others_pub.publish(point_cloud2.create_cloud_xyz32(h, pts))
 
     # ---------------------------------------------------------- guvenlik

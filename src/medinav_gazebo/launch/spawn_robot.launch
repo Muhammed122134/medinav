@@ -23,7 +23,8 @@
            command="$(find xacro)/xacro '$(find turtlebot3_description)/urdf/turtlebot3_$(arg model).urdf.xacro'"/>
 
     <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher">
-      <param name="publish_frequency" type="double" value="50.0"/>
+      <!-- Yalnizca teker eklemleri degisir; 20 Hz gorsellestirme icin yeterli ve /tf yukunu azaltir -->
+      <param name="publish_frequency" type="double" value="20.0"/>
     </node>
 
     <node pkg="gazebo_ros" type="spawn_model" name="spawn_model" output="screen"

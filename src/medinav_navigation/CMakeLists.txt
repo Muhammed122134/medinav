@@ -10,6 +10,7 @@ catkin_package()
 catkin_install_python(PROGRAMS
   scripts/hastane_gorev.py
   scripts/fleet_coordinator.py
+  scripts/sim_initial_pose.py
   scripts/build_map.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )

@@ -60,7 +60,7 @@ class RobotAgent(object):
     * Kilitlenmede koordinatorun verdigi yield noktasina cekilir.
     """
 
-    def __init__(self, robot, frame="map", retries=2, timeout=300.0):
+    def __init__(self, robot, frame="map", retries=2, timeout=300.0, tf_buffer=None):
         self.robot = robot
         self.frame = frame
         self.retries = retries
@@ -79,8 +79,12 @@ class RobotAgent(object):
         self._clear = rospy.ServiceProxy("/%s/move_base/clear_costmaps" % robot, Empty)
         self._make_plan = rospy.ServiceProxy("/%s/move_base/make_plan" % robot, GetPlan)
         self._cmd_pub = rospy.Publisher("/%s/cmd_vel" % robot, Twist, queue_size=1)
-        self._tf_buf = tf2_ros.Buffer(rospy.Duration(5.0))
-        self._tf_lis = tf2_ros.TransformListener(self._tf_buf)
+        # Ayni surecteki agent'lar tek bir TF dinleyicisini paylasir (her dinleyici
+        # /tf akisini ayri ayri isler; koordinatorde 3 dinleyici %24 CPU harciyordu)
+        if tf_buffer is None:
+            tf_buffer = tf2_ros.Buffer(rospy.Duration(5.0))
+            self._tf_lis = tf2_ros.TransformListener(tf_buffer)
+        self._tf_buf = tf_buffer
         self._active = False
         rospy.Timer(rospy.Duration(0.5), lambda _: self._publish())
 
@@ -131,10 +135,12 @@ class RobotAgent(object):
         return (t.transform.translation.x, t.transform.translation.y,
                 euler_from_quaternion([q.x, q.y, q.z, q.w])[2])
 
-    def _align(self, x, y, yaw, interruptible=True, max_err=math.radians(70),
+    def _align(self, x, y, yaw, interruptible=True, max_err=math.radians(45),
                done_err=math.radians(15)):
-        """Yol robotun arkasinda kalirsa (DWA'da sag/sol donus esit puan alir ve robot
-        yerinde titrer) once yolun ilk metresinin yonune yavasca doner.
+        """Yol robotun yonunden 45 dereceden fazla saparsa once yolun ilk metresinin
+        yonune yavasca doner. Neden: yol arkada kalinca DWA'da sag/sol donus esit puan
+        alir ve robot yerinde titrer; buyuk aci farkinda dar kapilarda (Hasta Odasi 1)
+        donerken kasaya yaklasip salinim nedeniyle iptal olur.
         Yalnizca robot dururken ve gerekli aci kadar; interruptible ise hold gelince durur."""
         try:
             px, py, pyaw = self._pose()
@@ -172,6 +178,8 @@ class RobotAgent(object):
     def _drive(self, x, y, yaw, interruptible=True):
         """Hedefe surer. Donus: 'ok' | 'hold' | 'failed' | 'timeout' | 'preempted'"""
         self._align(x, y, yaw, interruptible)
+        if interruptible and self._hold:
+            return "hold"
         self.client.send_goal(self._make_goal(x, y, yaw))
         t0 = rospy.Time.now()
         while not rospy.is_shutdown():
