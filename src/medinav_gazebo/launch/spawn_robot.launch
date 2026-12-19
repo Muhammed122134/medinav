@@ -1,0 +1,33 @@
+<launch>
+  <!-- Tek bir MediNav robotunu kendi namespace'inde dogurur.
+       Namespace izolasyonu:
+         * topic'ler      : /<robot>/scan, /<robot>/odom, /<robot>/cmd_vel, /<robot>/joint_states
+         * TF frame'leri  : <robot>/odom, <robot>/base_footprint, <robot>/base_scan, ...
+           - robot_state_publisher: tf_prefix parametresi ile
+           - Gazebo eklentileri (diff_drive, lidar): -robot_namespace ile otomatik onek
+       hospital_world.launch tarafindan her robot icin bir kez cagrilir. -->
+  <arg name="robot"/>
+  <arg name="x"/>
+  <arg name="y"/>
+  <arg name="yaw"          default="0.0"/>
+  <arg name="carrier"      default="true"/>
+  <arg name="with_patient" default="true"/>
+  <arg name="model"        default="waffle"/>
+
+  <group ns="$(arg robot)">
+    <param name="tf_prefix" value="$(arg robot)"/>
+
+    <param if="$(arg carrier)" name="robot_description"
+           command="$(find xacro)/xacro '$(find medinav_description)/urdf/medinav_carrier.urdf.xacro' with_patient:=$(arg with_patient)"/>
+    <param unless="$(arg carrier)" name="robot_description"
+           command="$(find xacro)/xacro '$(find turtlebot3_description)/urdf/turtlebot3_$(arg model).urdf.xacro'"/>
+
+    <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher">
+      <param name="publish_frequency" type="double" value="50.0"/>
+    </node>
+
+    <node pkg="gazebo_ros" type="spawn_model" name="spawn_model" output="screen"
+          args="-urdf -param robot_description -model $(arg robot) -robot_namespace $(arg robot)
+                -x $(arg x) -y $(arg y) -z 0.0 -Y $(arg yaw)"/>
+  </group>
+</launch>

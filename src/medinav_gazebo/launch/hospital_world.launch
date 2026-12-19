@@ -1,7 +1,7 @@
 <launch>
   <!-- MediNav: H tipi 35 m x 25 m hastane kati (3.2 m ana arter + 2 kanat koridoru;
        4 hasta odasi, ana hemsire istasyonu, bekleme salonu/poliklinik, radyoloji,
-       acil triyaj, eczane/depo, fizik tedavi) ve hasta tasima platformlu TurtleBot3 Waffle.
+       acil triyaj, eczane/depo, fizik tedavi) ve hasta tasima platformlu iki TurtleBot3 Waffle.
        Dunya + hedef noktalari: rosrun medinav_gazebo build_hospital_world.py -->
 
   <!-- Robot secimi -->
@@ -9,12 +9,18 @@
   <arg name="with_patient" default="true"  doc="Platform uzerinde temsili hasta"/>
   <arg name="model"        default="waffle" doc="carrier:=false iken: burger | waffle | waffle_pi"/>
 
-  <!-- Baslangic pozu: Hasta Odasi 1, kapi yanina (bati kanat koridoru)
-       (config/hospital_locations.yaml -> baslangic) -->
-  <arg name="x"   default="-13.4"/>
-  <arg name="y"   default="8.0"/>
-  <arg name="z"   default="0.0"/>
-  <arg name="yaw" default="0.0"/>
+  <!-- Iki robot (namespace: robot1, robot2). Baslangic pozlari
+       config/hospital_locations.yaml icindeki noktalardir:
+         robot1 -> baslangic         (Hasta Odasi 1, bati kanat)
+         robot2 -> dogu_kanat_kuzey  (dogu kanat koridoru)
+       navigation.launch icindeki AMCL baslangic pozlari bunlarla ayni olmalidir. -->
+  <arg name="robot2"     default="true" doc="false: yalnizca robot1"/>
+  <arg name="robot1_x"   default="-13.4"/>
+  <arg name="robot1_y"   default="8.0"/>
+  <arg name="robot1_yaw" default="0.0"/>
+  <arg name="robot2_x"   default="10.6"/>
+  <arg name="robot2_y"   default="9.0"/>
+  <arg name="robot2_yaw" default="-1.5708"/>
 
   <arg name="gui"    default="true"/>
   <arg name="paused" default="false"/>
@@ -37,20 +43,25 @@
     <arg name="debug"        value="false"/>
   </include>
 
-  <!-- Robot tanimi -->
-  <param if="$(arg carrier)" name="robot_description"
-         command="$(find xacro)/xacro '$(find medinav_description)/urdf/medinav_carrier.urdf.xacro' with_patient:=$(arg with_patient)"/>
-  <param unless="$(arg carrier)" name="robot_description"
-         command="$(find xacro)/xacro '$(find turtlebot3_description)/urdf/turtlebot3_$(arg model).urdf.xacro'"/>
-
-  <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher">
-    <param name="publish_frequency" type="double" value="50.0"/>
-  </node>
-
-  <!-- Robotu Gazebo'ya yerlestir -->
-  <node pkg="gazebo_ros" type="spawn_model" name="spawn_medinav" output="screen"
-        args="-urdf -param robot_description -model medinav_robot
-              -x $(arg x) -y $(arg y) -z $(arg z) -Y $(arg yaw)"/>
+  <!-- Robotlar (her biri kendi namespace'inde; bkz. spawn_robot.launch) -->
+  <include file="$(find medinav_gazebo)/launch/spawn_robot.launch">
+    <arg name="robot"        value="robot1"/>
+    <arg name="x"            value="$(arg robot1_x)"/>
+    <arg name="y"            value="$(arg robot1_y)"/>
+    <arg name="yaw"          value="$(arg robot1_yaw)"/>
+    <arg name="carrier"      value="$(arg carrier)"/>
+    <arg name="with_patient" value="$(arg with_patient)"/>
+    <arg name="model"        value="$(arg model)"/>
+  </include>
+  <include if="$(arg robot2)" file="$(find medinav_gazebo)/launch/spawn_robot.launch">
+    <arg name="robot"        value="robot2"/>
+    <arg name="x"            value="$(arg robot2_x)"/>
+    <arg name="y"            value="$(arg robot2_y)"/>
+    <arg name="yaw"          value="$(arg robot2_yaw)"/>
+    <arg name="carrier"      value="$(arg carrier)"/>
+    <arg name="with_patient" value="$(arg with_patient)"/>
+    <arg name="model"        value="$(arg model)"/>
+  </include>
 
   <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz"
         args="-d $(find medinav_gazebo)/rviz/medinav_sim.rviz"/>

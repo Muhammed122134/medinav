@@ -63,142 +63,268 @@ Visualization Manager:
     Topic: /map
     Color Scheme: map
     Alpha: 0.7
-  - Class: rviz/Map
-    Name: Global Costmap
+  - Class: rviz/Group
+    Name: robot1
     Enabled: true
-    Topic: /move_base/global_costmap/costmap
-    Color Scheme: costmap
-    Alpha: 0.4
-  - Class: rviz/Map
-    Name: Local Costmap
-    Enabled: true
-    Topic: /move_base/local_costmap/costmap
-    Color Scheme: costmap
-    Alpha: 0.5
-  - Class: rviz/Path
-    Name: Global Plan
-    Enabled: true
-    Topic: /move_base/NavfnROS/plan
-    Color: 25; 255; 0
-  - Class: rviz/Path
-    Name: Local Plan
-    Enabled: true
-    Topic: /move_base/DWAPlannerROS/local_plan
-    Color: 255; 0; 0
-  - Class: rviz/Polygon
-    Name: Footprint
-    Enabled: true
-    Topic: /move_base/local_costmap/footprint
-    Color: 0; 170; 255
-  - Class: rviz/PoseArray
-    Name: AMCL Parcaciklari
-    Enabled: true
-    Topic: /particlecloud
-    Color: 255; 25; 0
-  - Alpha: 1
-    Class: rviz/Axes
-    Enabled: true
-    Length: 0.5
-    Name: Axes
-    Radius: 0.009999999776482582
-    Reference Frame: <Fixed Frame>
-    Show Trail: false
-    Value: true
-  - Alpha: 1
-    Autocompute Intensity Bounds: true
-    Autocompute Value Bounds:
-      Max Value: 10
-      Min Value: -10
+    Displays:
+    - Alpha: 1
+      Class: rviz/RobotModel
+      Collision Enabled: false
+      Enabled: true
+      Links:
+        All Links Enabled: true
+        Expand Joint Details: false
+        Expand Link Details: false
+        Expand Tree: false
+        Link Tree Style: Links in Alphabetic Order
+        base_footprint:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        base_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        base_scan:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        camera_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        camera_rgb_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        camera_rgb_optical_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        caster_back_left_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        caster_back_right_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        imu_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        wheel_left_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        wheel_right_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+      Name: RobotModel
+      Robot Description: robot1/robot_description
+      TF Prefix: robot1
+      Update Interval: 0
       Value: true
-    Axis: Z
-    Channel Name: intensity
-    Class: rviz/LaserScan
-    Color: 255; 0; 0
-    Color Transformer: FlatColor
-    Decay Time: 0
+      Visual Enabled: true
+    - Alpha: 1
+      Autocompute Intensity Bounds: true
+      Autocompute Value Bounds:
+        Max Value: 10
+        Min Value: -10
+        Value: true
+      Axis: Z
+      Channel Name: intensity
+      Class: rviz/LaserScan
+      Color: 255; 0; 0
+      Color Transformer: FlatColor
+      Decay Time: 0
+      Enabled: true
+      Invert Rainbow: false
+      Max Color: 255; 255; 255
+      Min Color: 0; 0; 0
+      Name: LaserScan
+      Position Transformer: XYZ
+      Queue Size: 10
+      Selectable: true
+      Size (Pixels): 3
+      Size (m): 0.009999999776482582
+      Style: Flat Squares
+      Topic: /robot1/scan
+      Unreliable: false
+      Use Fixed Frame: true
+      Use rainbow: true
+      Value: true
+    - Class: rviz/Map
+      Name: Global Costmap
+      Enabled: false
+      Topic: /robot1/move_base/global_costmap/costmap
+      Color Scheme: costmap
+      Alpha: 0.4
+    - Class: rviz/Map
+      Name: Local Costmap
+      Enabled: true
+      Topic: /robot1/move_base/local_costmap/costmap
+      Color Scheme: costmap
+      Alpha: 0.5
+    - Class: rviz/Path
+      Name: Global Plan
+      Enabled: true
+      Topic: /robot1/move_base/NavfnROS/plan
+      Color: 25; 255; 0
+    - Class: rviz/Path
+      Name: Local Plan
+      Enabled: true
+      Topic: /robot1/move_base/DWAPlannerROS/local_plan
+      Color: 255; 0; 0
+    - Class: rviz/Polygon
+      Name: Footprint
+      Enabled: true
+      Topic: /robot1/move_base/local_costmap/footprint
+      Color: 0; 170; 255
+    - Class: rviz/PoseArray
+      Name: AMCL Parcaciklari
+      Enabled: true
+      Topic: /robot1/particlecloud
+      Color: 255; 25; 0
+  - Class: rviz/Group
+    Name: robot2
     Enabled: true
-    Invert Rainbow: false
-    Max Color: 255; 255; 255
-    Min Color: 0; 0; 0
-    Name: LaserScan
-    Position Transformer: XYZ
-    Queue Size: 10
-    Selectable: true
-    Size (Pixels): 3
-    Size (m): 0.009999999776482582
-    Style: Flat Squares
-    Topic: /scan
-    Unreliable: false
-    Use Fixed Frame: true
-    Use rainbow: true
-    Value: true
-  - Alpha: 1
-    Class: rviz/RobotModel
-    Collision Enabled: false
-    Enabled: true
-    Links:
-      All Links Enabled: true
-      Expand Joint Details: false
-      Expand Link Details: false
-      Expand Tree: false
-      Link Tree Style: Links in Alphabetic Order
-      base_footprint:
-        Alpha: 1
-        Show Axes: false
-        Show Trail: false
-      base_link:
-        Alpha: 1
-        Show Axes: false
-        Show Trail: false
+    Displays:
+    - Alpha: 1
+      Class: rviz/RobotModel
+      Collision Enabled: false
+      Enabled: true
+      Links:
+        All Links Enabled: true
+        Expand Joint Details: false
+        Expand Link Details: false
+        Expand Tree: false
+        Link Tree Style: Links in Alphabetic Order
+        base_footprint:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        base_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        base_scan:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        camera_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        camera_rgb_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        camera_rgb_optical_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        caster_back_left_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        caster_back_right_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        imu_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        wheel_left_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        wheel_right_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+      Name: RobotModel
+      Robot Description: robot2/robot_description
+      TF Prefix: robot2
+      Update Interval: 0
+      Value: true
+      Visual Enabled: true
+    - Alpha: 1
+      Autocompute Intensity Bounds: true
+      Autocompute Value Bounds:
+        Max Value: 10
+        Min Value: -10
         Value: true
-      base_scan:
-        Alpha: 1
-        Show Axes: false
-        Show Trail: false
-        Value: true
-      camera_link:
-        Alpha: 1
-        Show Axes: false
-        Show Trail: false
-        Value: true
-      camera_rgb_frame:
-        Alpha: 1
-        Show Axes: false
-        Show Trail: false
-      camera_rgb_optical_frame:
-        Alpha: 1
-        Show Axes: false
-        Show Trail: false
-      caster_back_left_link:
-        Alpha: 1
-        Show Axes: false
-        Show Trail: false
-        Value: true
-      caster_back_right_link:
-        Alpha: 1
-        Show Axes: false
-        Show Trail: false
-        Value: true
-      imu_link:
-        Alpha: 1
-        Show Axes: false
-        Show Trail: false
-      wheel_left_link:
-        Alpha: 1
-        Show Axes: false
-        Show Trail: false
-        Value: true
-      wheel_right_link:
-        Alpha: 1
-        Show Axes: false
-        Show Trail: false
-        Value: true
-    Name: RobotModel
-    Robot Description: robot_description
-    TF Prefix: ''
-    Update Interval: 0
-    Value: true
-    Visual Enabled: true
+      Axis: Z
+      Channel Name: intensity
+      Class: rviz/LaserScan
+      Color: 255; 0; 0
+      Color Transformer: FlatColor
+      Decay Time: 0
+      Enabled: true
+      Invert Rainbow: false
+      Max Color: 255; 255; 255
+      Min Color: 0; 0; 0
+      Name: LaserScan
+      Position Transformer: XYZ
+      Queue Size: 10
+      Selectable: true
+      Size (Pixels): 3
+      Size (m): 0.009999999776482582
+      Style: Flat Squares
+      Topic: /robot2/scan
+      Unreliable: false
+      Use Fixed Frame: true
+      Use rainbow: true
+      Value: true
+    - Class: rviz/Map
+      Name: Global Costmap
+      Enabled: false
+      Topic: /robot2/move_base/global_costmap/costmap
+      Color Scheme: costmap
+      Alpha: 0.4
+    - Class: rviz/Map
+      Name: Local Costmap
+      Enabled: true
+      Topic: /robot2/move_base/local_costmap/costmap
+      Color Scheme: costmap
+      Alpha: 0.5
+    - Class: rviz/Path
+      Name: Global Plan
+      Enabled: true
+      Topic: /robot2/move_base/NavfnROS/plan
+      Color: 255; 170; 0
+    - Class: rviz/Path
+      Name: Local Plan
+      Enabled: true
+      Topic: /robot2/move_base/DWAPlannerROS/local_plan
+      Color: 255; 0; 0
+    - Class: rviz/Polygon
+      Name: Footprint
+      Enabled: true
+      Topic: /robot2/move_base/local_costmap/footprint
+      Color: 255; 0; 255
+    - Class: rviz/PoseArray
+      Name: AMCL Parcaciklari
+      Enabled: true
+      Topic: /robot2/particlecloud
+      Color: 255; 25; 0
   - Class: rviz/TF
     Enabled: true
     Frame Timeout: 15
@@ -263,16 +389,23 @@ Visualization Manager:
   - Class: rviz/Select
   - Class: rviz/FocusCamera
   - Class: rviz/Measure
-  - Class: rviz/SetInitialPose
-    Theta std deviation: 0.2617993950843811
-    Topic: /initialpose
-    X std deviation: 0.5
-    Y std deviation: 0.5
-  - Class: rviz/SetGoal
-    Topic: /move_base_simple/goal
   - Class: rviz/PublishPoint
     Single click: true
     Topic: /clicked_point
+  - Class: rviz/SetInitialPose
+    Theta std deviation: 0.26
+    Topic: /robot1/initialpose
+    X std deviation: 0.5
+    Y std deviation: 0.5
+  - Class: rviz/SetGoal
+    Topic: /robot1/move_base_simple/goal
+  - Class: rviz/SetInitialPose
+    Theta std deviation: 0.26
+    Topic: /robot2/initialpose
+    X std deviation: 0.5
+    Y std deviation: 0.5
+  - Class: rviz/SetGoal
+    Topic: /robot2/move_base_simple/goal
   Value: true
   Views:
     Current:

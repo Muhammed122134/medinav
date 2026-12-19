@@ -1,15 +1,37 @@
 # MediNav ortak costmap ayarlari (Waffle + hasta tasima platformu)
-# Footprint = Waffle govdesi ile tasiyici plakanin birlesimi + 1 cm pay
-#   plaka: x [-0.30, 0.20], y [-0.21, 0.21] (bkz. medinav_description/urdf/carrier_platform.xacro)
-footprint: [[-0.31, -0.22], [-0.31, 0.22], [0.21, 0.22], [0.21, -0.22]]
-footprint_padding: 0.0
+# $(arg robot): robot_navigation.launch icindeki rosparam subst_value ile doldurulur.
+#
+# Footprint = Waffle govdesi ile tasiyici plakanin birlesimi (base_footprint cercevesi):
+#   plaka (carrier_platform.xacro): x [-0.30, 0.20], y [-0.21, 0.21]  <- dis hatti belirler
+#   waffle govdesi: x [-0.197, 0.069], y [-0.133, 0.133]; tekerler y = +-0.153 (plaka icinde)
+footprint: [[-0.30, -0.21], [-0.30, 0.21], [0.20, 0.21], [0.20, -0.21]]
+footprint_padding: 0.01
 
 obstacle_layer:
   observation_sources: scan
-  scan: {sensor_frame: base_scan, data_type: LaserScan, topic: scan,
-         marking: true, clearing: true, obstacle_range: 3.0, raytrace_range: 3.5}
+  scan: {sensor_frame: $(arg robot)/base_scan, data_type: LaserScan, topic: scan,
+         marking: true, clearing: true, obstacle_range: 3.0, raytrace_range: 3.5,
+         expected_update_rate: 1.0}
 
-# Hasta tasirken duvar/mobilyaya yaklasmayi cezalandir (kapilar 2.0 m, koridor 3.2 m)
+# Diger robotlarin GERCEK ayak izi (fleet_coordinator.py yayinlar, 10 Hz).
+# Hem global hem yerel costmap'te kullanilir (global planlayici yolu diger robotun
+# uzerinden cizmesin, yerel planlayici gercek boyutuyla kacinsin).
+# Neden gerekli: LDS lidari z=0.132 m'de tarar; diger robotun govdesi (ust yuzu 0.104 m)
+# bu duzlemin altinda, tasima plakasi (0.20 m) ustunde kalir. Lidar diger robottan
+# yalnizca ~11 cm'lik lidar basligini gorur; 0.50 x 0.42 m plaka costmap'e girmez.
+#   others: 8 m icindeki diger robotlarin ayak izi noktalari -> isaretler
+#   clear : robot cevresinde 8.05 m yaricapli halka -> her guncellemede once temizler
+#           (ObstacleLayer once clearing, sonra marking uygular; eski konumlar kalmaz)
+# Ayri katman oldugu icin lidar isaretlerini etkilemez.
+fleet_layer:
+  observation_sources: others clear
+  others: {data_type: PointCloud2, topic: fleet/others, marking: true, clearing: false,
+           obstacle_range: 8.0, min_obstacle_height: 0.0, max_obstacle_height: 2.0}
+  clear:  {data_type: PointCloud2, topic: fleet/clear, marking: false, clearing: true,
+           raytrace_range: 8.2, min_obstacle_height: 0.0, max_obstacle_height: 2.0}
+
+# Kapilar 2.0 m, koridorlar 3.2 m. 0.60 m / 4.0 ile 18 hedefli testte (tek robot) takilma
+# olmadan tum kapilardan gecildi; kapi ortasinda (jambdan 1.0 m) maliyet sifir.
 inflation_layer:
   inflation_radius: 0.60
   cost_scaling_factor: 4.0

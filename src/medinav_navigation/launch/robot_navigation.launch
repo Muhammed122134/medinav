@@ -1,0 +1,35 @@
+<launch>
+  <!-- Tek robot icin AMCL + move_base (namespace: $(arg robot)).
+       Ortak harita: /map (navigation.launch icindeki tek map_server).
+       YAML dosyalarindaki $(arg robot) ifadeleri subst_value ile doldurulur:
+         robot1 -> robot1/odom, robot1/base_footprint, robot1/base_scan -->
+  <arg name="robot"/>
+  <arg name="x"/>
+  <arg name="y"/>
+  <arg name="yaw" default="0.0"/>
+
+  <group ns="$(arg robot)">
+    <node pkg="amcl" type="amcl" name="amcl" output="screen">
+      <remap from="map" to="/map"/>
+      <rosparam file="$(find medinav_navigation)/config/amcl.yaml" command="load" subst_value="true"/>
+      <param name="initial_pose_x" value="$(arg x)"/>
+      <param name="initial_pose_y" value="$(arg y)"/>
+      <param name="initial_pose_a" value="$(arg yaw)"/>
+      <!-- Robot bilinen pozda dogar: baslangic belirsizligi kucuk (std 0.1 m, ~6 derece).
+           Varsayilan (0.5 m) ile AMCL ilk metrelerde 0.4 m'ye varan hata yapip robotu
+           Hasta Odasi 1 kapisinda takiliyordu. -->
+      <param name="initial_cov_xx" value="0.01"/>
+      <param name="initial_cov_yy" value="0.01"/>
+      <param name="initial_cov_aa" value="0.01"/>
+    </node>
+
+    <node pkg="move_base" type="move_base" name="move_base" output="screen" respawn="false">
+      <rosparam file="$(find medinav_navigation)/config/move_base.yaml" command="load"/>
+      <rosparam file="$(find medinav_navigation)/config/costmap_common.yaml" command="load" ns="global_costmap" subst_value="true"/>
+      <rosparam file="$(find medinav_navigation)/config/costmap_common.yaml" command="load" ns="local_costmap" subst_value="true"/>
+      <rosparam file="$(find medinav_navigation)/config/global_costmap.yaml" command="load" subst_value="true"/>
+      <rosparam file="$(find medinav_navigation)/config/local_costmap.yaml" command="load" subst_value="true"/>
+      <rosparam file="$(find medinav_navigation)/config/dwa_local_planner.yaml" command="load"/>
+    </node>
+  </group>
+</launch>

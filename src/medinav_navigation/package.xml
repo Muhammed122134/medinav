@@ -2,7 +2,7 @@
 <package format="2">
   <name>medinav_navigation</name>
   <version>0.1.0</version>
-  <description>MediNav: hastane haritasi, AMCL lokalizasyonu, move_base otonom navigasyonu ve gorev betigi</description>
+  <description>MediNav: ortak hastane haritasi, iki robot icin AMCL + move_base, filo koordinatoru ve gorev betigi</description>
   <maintainer email="medinav@todo.todo">MediNav Ekibi</maintainer>
   <license>Apache 2.0</license>
 
@@ -18,6 +18,13 @@
   <exec_depend>actionlib</exec_depend>
   <exec_depend>rospy</exec_depend>
   <exec_depend>tf</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>dynamic_reconfigure</exec_depend>
+  <exec_depend>clear_costmap_recovery</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>rviz</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
   <exec_depend>python3-numpy</exec_depend>

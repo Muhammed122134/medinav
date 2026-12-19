@@ -3,9 +3,9 @@
 > **ROS Noetic · Gazebo 11 · TurtleBot3 Waffle · Ubuntu 20.04**
 
 MediNav, hastane içinde hastaları birimler arasında (hasta odası → radyoloji, acil triyaj → hasta odası vb.)
-**otonom ve konforlu** biçimde taşıyan bir mobil robotun simülasyon ortamıdır. Proje; gerçekçi bir hastane katı,
-hasta taşıma platformu monte edilmiş bir TurtleBot3 Waffle modeli ve bunların üzerine inşa edilecek
-haritalama (SLAM) ile otonom navigasyon katmanlarından oluşur.
+**otonom ve konforlu** biçimde taşıyan **iki robotlu bir filonun** simülasyon ortamıdır. Proje; gerçekçi bir
+hastane katı, hasta taşıma platformu monte edilmiş iki TurtleBot3 Waffle, ortak harita üzerinde robot başına
+otonom navigasyon ve robotların birbiriyle haberleşip çarpışma/kilitlenme önlediği bir filo koordinatöründen oluşur.
 
 ---
 
@@ -32,15 +32,22 @@ ve hasta konforunu gözeten bir otonom robota devretmenin simülasyon ortamında
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│               Görev Katmanı: medinav_navigation/hastane_gorev.py     │
+│  Görev Katmanı: hastane_gorev.py (robot seçerek) · /fleet/task_request│
 │   hedef seçimi: config/hospital_locations.yaml  (18 adlandırılmış    │
 │   poz: hasta odaları, hemşire istasyonu, radyoloji, acil, eczane…)  │
 └──────────────────────────────┬───────────────────────────────────────┘
-                               │ hedef poz (map çerçevesi)
+                               │ görev (sıralı hedefler)
 ┌──────────────────────────────▼───────────────────────────────────────┐
-│          Navigasyon Katmanı: medinav_navigation (move_base + AMCL)   │
-│          NavFn global · DWA yerel planlayıcı · costmap · harita     │
-└──────────────────────────────┬───────────────────────────────────────┘
+│  Filo Katmanı: fleet_coordinator.py                                  │
+│  /fleet/status · yavaşla / bekle (WAITING) · kilitlenmede yol açma   │
+│  görev dağıtıcı · diğer robotun ayak izini costmap'e işleme          │
+└───────────────┬──────────────────────────────────────┬───────────────┘
+                │ /robot1/move_base                    │ /robot2/move_base
+┌───────────────▼──────────────────┐  ┌────────────────▼───────────────┐
+│ robot1: AMCL + move_base         │  │ robot2: AMCL + move_base       │
+│ NavFn · DWA · costmap            │  │ NavFn · DWA · costmap          │
+└───────────────┬──────────────────┘  └────────────────┬───────────────┘
+                └──────── ortak harita: /map ──────────┘
                                │ /cmd_vel           ▲ /scan, /odom, /tf
 ┌──────────────────────────────▼────────────────────┴──────────────────┐
 │  Robot: medinav_description                                          │
@@ -58,9 +65,9 @@ ve hasta konforunu gözeten bir otonom robota devretmenin simülasyon ortamında
 
 | Paket | Görev |
 |---|---|
-| `medinav_gazebo` | Hastane dünyası (`worlds/`), birim/hedef konumları (`config/hospital_locations.yaml`), dünya üreteci (`scripts/build_hospital_world.py`), ana başlatma dosyası (`launch/hospital_world.launch`) |
+| `medinav_gazebo` | Hastane dünyası (`worlds/`), birim/hedef konumları (`config/hospital_locations.yaml`), dünya üreteci (`scripts/build_hospital_world.py`), ana başlatma dosyası (`launch/hospital_world.launch`), namespace'li robot doğurma (`launch/spawn_robot.launch`) |
 | `medinav_description` | Waffle + taşıma platformu URDF/Xacro modeli (`urdf/medinav_carrier.urdf.xacro`), RViz'de model inceleme |
-| `medinav_navigation` | Hastane haritası (`maps/`), AMCL + move_base ayarları (`config/`), `navigation.launch`, görev betiği `hastane_gorev.py`, harita üreteci `build_map.py` |
+| `medinav_navigation` | Ortak hastane haritası (`maps/`), robot başına AMCL + move_base (`launch/robot_navigation.launch`, `config/`), `navigation.launch`, filo koordinatörü `fleet_coordinator.py`, görev betiği `hastane_gorev.py`, ortak modül `src/medinav_navigation/fleet.py`, harita üreteci `build_map.py` |
 | `turtlebot3_*` | TurtleBot3 açıklama, mesaj, bringup ve klavye teleop paketleri (depo içinde, ek kurulum gerektirmez) |
 | `models/` | Hastane ve insan modelleri: `Nurse`, `FemaleVisitorSit`, `MalePatientBed`, `BPCart`, `BedsideTable`, `Chair` |
 
@@ -87,8 +94,49 @@ Taşıma görevinde "hedefe en kısa sürede varmak" tek ölçüt değildir; tas
 | 3 | Teleop ile manuel sürüş | ✅ Tamamlandı |
 | 4 | Hastane haritası (dünya geometrisinden birebir üretilir; SLAM isteğe bağlı) | ✅ Tamamlandı |
 | 5 | AMCL + move_base ile otonom navigasyon | ✅ Tamamlandı |
-| 6 | Görev yöneticisi (`hastane_gorev.py`: adlandırılmış noktalar arası sıralı görev) | 🟡 Temel sürüm hazır |
-| 7 | Konfor metrikleri (ivme/sarsıntı ölçümü) | ⏳ Planlandı |
+| 6 | Görev yöneticisi (sıralı görev, yeniden deneme, görev dağıtıcı) | ✅ Tamamlandı |
+| 7 | İki robotlu filo: namespace izolasyonu, robotlar arası iletişim, çarpışma/kilitlenme önleme | ✅ Tamamlandı |
+| 8 | Konfor metrikleri (ivme/sarsıntı ölçümü) | ⏳ Planlandı |
+
+### 1.5 Çoklu Robot Mimarisi
+
+**Namespace ve TF izolasyonu.** Her robot kendi namespace'inde doğar (`spawn_robot.launch`); tek ortak frame `map`'tir.
+
+```
+map ─┬─ robot1/odom ── robot1/base_footprint ── robot1/base_link ── robot1/base_scan, ...
+     └─ robot2/odom ── robot2/base_footprint ── robot2/base_link ── robot2/base_scan, ...
+```
+
+- **Gazebo eklentileri** (diff_drive, lidar), `spawn_model -robot_namespace` ile topic ve frame adlarına
+  önek ekler: `/robot1/scan`, `/robot1/cmd_vel`, `robot1/odom`.
+- **robot_state_publisher**, `tf_prefix` parametresiyle URDF frame'lerine önek ekler.
+- **AMCL ve move_base**, robot başına `robot_navigation.launch` ile açılır. YAML dosyalarındaki `$(arg robot)`
+  ifadeleri robot adıyla doldurulur.
+- **Harita:** Tek bir `map_server`, `/map` topic'ini yayınlar ve iki robot da aynı haritayı kullanır.
+
+**Robotlar arası iletişim** (`fleet_coordinator.py`; mesajlar `std_msgs/String` içinde JSON):
+
+| Topic | Yön | İçerik |
+|---|---|---|
+| `/fleet/status` | koordinatör → | İki robotun konumu, durumu (`IDLE`/`MOVING`/`WAITING`/`ARRIVED`/`FAILED`), aktif hedefi (2 Hz) |
+| `/<robot>/fleet/status` | koordinatör → | Aynı bilgi, robot bazında |
+| `/<robot>/fleet/task` | görev yürütücü → | Görev durumu ve aktif hedef |
+| `/<robot>/fleet/hold` | → robot | `true`: dur ve bekle, `false`: devam et |
+| `/<robot>/fleet/yield` | → robot | Kilitlenmede çekilme noktası |
+| `/fleet/task_request` | kullanıcı → | Yeni görev: `"hasta_odasi_3 radyoloji"` |
+| `/fleet/task_events` | koordinatör → | Görev atandı / tamamlandı / başarısız |
+
+**Çarpışma ve kilitlenme önleme kuralları:**
+- **Öncelik:** İki robot görevdeyken aralarındaki mesafe 2.5 m'nin altına düşerse karşılaşma başlar. Öncelik o
+  anda hedefine daha yakın olan robota verilir (eşitlikte robot1) ve karşılaşma bitene kadar değişmez.
+- **Yavaşlama:** Düşük öncelikli robot 2.5 m içinde yavaşlar (0.08 m/s).
+- **Bekleme:** Düşük öncelikli robot 1.5 m içinde durur (`WAITING`). Mesafe 2.0 m'yi aşınca yoluna devam eder.
+- **Kilitlenme:** Düşük öncelikli robot beklerken öncelikli robot 15 s boyunca ilerleyemezse, düşük öncelikli robot
+  öncelikli robotun yolundan uzak bir noktaya çekilir. Bu da işe yaramazsa roller değişir.
+- **Aynı hedef:** Hedefe daha yakın olan robot önce girer, diğeri hedefe 3 m kala bekler.
+- **Birbirini görme:** Lidar 13 cm yükseklikte tarar ve diğer robottan yalnızca ~11 cm'lik lidar başlığını görür;
+  gövde bu düzlemin altında, taşıma plakası üstünde kalır. Bu yüzden koordinatör, diğer robotun gerçek
+  0.50 × 0.42 m ayak izini her robotun costmap'indeki ayrı bir katmana (`fleet_layer`) 10 Hz'te işler.
 
 ---
 
@@ -175,7 +223,9 @@ Kullanışlı argümanlar:
 | `carrier` | `true` | `false`: taşıma platformu olmadan düz TurtleBot3 |
 | `with_patient` | `true` | Platform üzerinde temsili hasta modeli |
 | `model` | `waffle` | `carrier:=false` iken `burger` / `waffle` / `waffle_pi` |
-| `x`, `y`, `yaw` | `-13.4`, `8.0`, `0.0` | Başlangıç pozu (Hasta Odası 1 kapısı) |
+| `robot2` | `true` | `false`: yalnızca robot1 |
+| `robot1_x`, `robot1_y`, `robot1_yaw` | `-13.4`, `8.0`, `0.0` | robot1 başlangıcı (`baslangic`, Hasta Odası 1) |
+| `robot2_x`, `robot2_y`, `robot2_yaw` | `10.6`, `9.0`, `-1.5708` | robot2 başlangıcı (`dogu_kanat_kuzey`) |
 | `gui` | `true` | Gazebo arayüzü (`false` ile daha hafif çalışır) |
 | `rviz` | `false` | `true` ile RViz de açılır |
 
@@ -186,9 +236,10 @@ roslaunch medinav_gazebo hospital_world.launch with_patient:=false gui:=false
 ```
 
 ### 5.2 Teleop ile sürüş (ikinci terminal)
+Hangi robotun sürüleceği `ROS_NAMESPACE` ile seçilir:
 ```bash
 export TURTLEBOT3_MODEL=waffle
-roslaunch turtlebot3_teleop turtlebot3_teleop_key.launch
+ROS_NAMESPACE=robot1 roslaunch turtlebot3_teleop turtlebot3_teleop_key.launch
 ```
 `w/x` doğrusal hızı, `a/d` açısal hızı değiştirir, `s` / boşluk tuşu durdurur.
 
@@ -214,22 +265,29 @@ roslaunch medinav_gazebo hospital_world.launch
 # T2: harita + AMCL + move_base + RViz
 roslaunch medinav_navigation navigation.launch
 ```
-RViz'de **2D Nav Goal** aracıyla haritada bir noktaya tıklayarak robotu gönderebilirsiniz.
+RViz'in üst araç çubuğunda her robot için ayrı **2D Nav Goal** ve **2D Pose Estimate** araçları vardır:
+soldaki çift robot1'e, sağdaki çift robot2'ye aittir. Sol paneldeki `robot1` ve `robot2` grupları,
+her robotun lidarını, yolunu ve costmap'ini ayrı renklerle gösterir.
 
-> Robotu farklı bir başlangıç pozunda başlatırsanız aynı `x`, `y`, `yaw` değerlerini `navigation.launch` dosyasına
-> da verin. Örnek: `navigation.launch x:=0 y:=0 yaw:=0`. Ya da RViz'deki **2D Pose Estimate** aracını kullanın.
+> Robotları farklı başlangıç pozlarında başlatırsanız aynı `robot1_x`, `robot1_y`, `robot1_yaw` (ve robot2)
+> değerlerini `navigation.launch` dosyasına da verin. Ya da RViz'deki **2D Pose Estimate** aracını kullanın.
+> Tek robotla çalışmak için iki launch dosyasına da `robot2:=false` verin.
 
 ### 5.6 Görev betiği: hastane birimleri arasında taşıma
 `hastane_gorev.py`, hedefleri `medinav_gazebo/config/hospital_locations.yaml` dosyasındaki 18 adlandırılmış noktadan
-okur ve sırayla `move_base`'e gönderir:
+okur ve seçilen robotun `move_base`'ine (`/robot1/move_base` veya `/robot2/move_base`) sırayla gönderir.
+Robot adı verilmezse `robot1` kullanılır.
+
+- **Yeniden deneme:** Hedef `ABORTED` olursa costmap'ler temizlenip 2 kez daha denenir; her deneme loglanır.
+- **Koordinatöre uyum:** Koordinatör robotu bekletirse görev bekler, yol açılınca kaldığı yerden devam eder.
 
 ```bash
-# T3: tek hedef
-rosrun medinav_navigation hastane_gorev.py radyoloji
-# Sıralı görev: Hasta Odası 3 → Radyoloji → Başlangıç
-rosrun medinav_navigation hastane_gorev.py hasta_odasi_3 radyoloji baslangic
+# T3: robot1 için A -> B görevi
+rosrun medinav_navigation hastane_gorev.py robot1 hasta_odasi_3 radyoloji
+# T4: aynı anda robot2 için ayrı bir A -> B görevi
+rosrun medinav_navigation hastane_gorev.py robot2 eczane_depo acil_triyaj
 # Koordinatla: x y yaw (map çerçevesi, metre / radyan)
-rosrun medinav_navigation hastane_gorev.py 3.5 -2.0 1.57
+rosrun medinav_navigation hastane_gorev.py robot2 3.5 -2.0 1.57
 # Argümansız çalıştırınca kullanım ve tüm nokta adları listelenir
 rosrun medinav_navigation hastane_gorev.py
 ```
@@ -238,7 +296,30 @@ Tanımlı noktalar: `baslangic`, `hasta_odasi_1`…`hasta_odasi_4`, `hemsire_ist
 `radyoloji`, `acil_triyaj`, `eczane_depo`, `fizik_tedavi`, `koridor_merkez`, `kavsak_bati`, `kavsak_dogu`,
 `bati_kanat_kuzey`, `bati_kanat_guney`, `dogu_kanat_kuzey`, `dogu_kanat_guney`.
 
-### 5.7 Dünya değişirse haritayı yeniden üretme
+### 5.7 Görev dağıtıcı: görevi boştaki en yakın robota ver
+Görevi robot seçmeden gönderin. Koordinatör görevi, boşta (`IDLE`) olan ve görevin ilk noktasına en yakın
+robota atar. Boşta robot yoksa görev kuyrukta bekler.
+```bash
+rostopic pub -1 /fleet/task_request std_msgs/String "data: hasta_odasi_3 radyoloji"
+rostopic echo /fleet/task_events      # hangi robota atandı, tamamlandı mı
+```
+
+### 5.8 İki robotun haberleştiğini doğrulama
+```bash
+rostopic echo /fleet/status                      # iki robotun konum / durum / hedefi (2 Hz)
+rostopic echo /robot1/fleet/hold                 # true iken robot1 bekliyor
+rostopic hz /robot1/fleet/others                 # diğer robotun ayak izi (10 Hz)
+rosrun tf tf_echo map robot1/base_footprint      # robot1 konumu
+rosrun tf tf_echo robot1/base_footprint robot2/base_footprint   # iki robot arası
+rosrun rqt_tf_tree rqt_tf_tree                   # TF ağacı: map altında iki ayrı dal
+```
+Koordinatörün kararları, `navigation.launch` terminalinde anlık görünür. Örnek akış:
+- `Karsilasma robot1-robot2 (2.49 m): oncelik robot2, robot1 yol verecek`
+- `robot1: hiz siniri 0.08 m/s`
+- `robot1: BEKLE - robot2 gecene kadar bekliyor (1.5 m)`
+- `robot1: DEVAM`
+
+### 5.9 Dünya değişirse haritayı yeniden üretme
 ```bash
 rosrun medinav_gazebo build_hospital_world.py     # dünya + hedef noktaları
 rosrun medinav_navigation build_map.py            # maps/hospital.pgm + hospital.yaml
@@ -260,8 +341,9 @@ medinav/
     │   ├── rviz/  scripts/  worlds/
     ├── medinav_description/     # taşıma platformlu robot modeli
     │   ├── launch/  rviz/  urdf/
-    ├── medinav_navigation/      # harita, AMCL, move_base, görev betiği
+    ├── medinav_navigation/      # harita, AMCL, move_base, filo koordinatörü, görev betiği
     │   ├── config/  launch/  maps/  rviz/  scripts/
+    │   └── src/medinav_navigation/fleet.py   # ortak modül: RobotAgent, hedef noktaları
     ├── turtlebot3_description/  turtlebot3_msgs/
     └── turtlebot3_bringup/      turtlebot3_teleop/
 ```
@@ -304,7 +386,7 @@ GitHub'da **Compare & pull request** ile PR açın ve en az bir ekip arkadaşın
 - Herkes kendi sorumluluk alanındaki pakette çalışır (bkz. [Ekip tablosu](#2-ekip-üyeleri-ve-iş-bölümü)).
   Yeni bir faz için yeni paket açın (örn. `medinav_slam`, `medinav_comfort`).
 - `worlds/hospital_medinav.world`, `config/hospital_locations.yaml` ve `maps/hospital.*` **otomatik üretilir**.
-  Bunları elle düzenlemeyin; üretici betikleri değiştirip yeniden üretin (bkz. 5.7).
+  Bunları elle düzenlemeyin; üretici betikleri değiştirip yeniden üretin (bkz. 5.9).
 - `build/`, `devel/`, `*.bag` gibi çıktılar `.gitignore` ile dışarıda tutulur. Bunları commit etmeyin.
 - Yeni bir Python düğümü eklerken `chmod +x` uygulayın ve paketin `CMakeLists.txt` dosyasındaki
   `catkin_install_python(...)` listesine ekleyin.

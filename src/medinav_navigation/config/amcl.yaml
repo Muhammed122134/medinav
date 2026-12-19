@@ -1,14 +1,16 @@
 # AMCL ayarlari
 # Not: diff-corrected modelde alpha degerleri eski 'diff' modeline gore cok daha kucuk
 # olmalidir; 0.1 parcaciklari fazla dagitip ~0.2 m konum sapmasina yol aciyordu.
-use_map_topic: false
+# Ortak harita /map topic'inden okunur (robot_navigation.launch: map -> /map)
+use_map_topic: true
 odom_model_type: diff-corrected
 odom_alpha1: 0.01
 odom_alpha2: 0.01
 odom_alpha3: 0.01
 odom_alpha4: 0.01
-odom_frame_id: odom
-base_frame_id: base_footprint
+# $(arg robot): robot_navigation.launch icindeki rosparam subst_value ile doldurulur
+odom_frame_id: $(arg robot)/odom
+base_frame_id: $(arg robot)/base_footprint
 global_frame_id: map
 
 min_particles: 500

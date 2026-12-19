@@ -3,10 +3,13 @@ project(medinav_navigation)
 
 find_package(catkin REQUIRED)
 
+catkin_python_setup()
+
 catkin_package()
 
 catkin_install_python(PROGRAMS
   scripts/hastane_gorev.py
+  scripts/fleet_coordinator.py
   scripts/build_map.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )

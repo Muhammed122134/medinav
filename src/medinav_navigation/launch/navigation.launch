@@ -1,35 +1,43 @@
 <launch>
-  <!-- MediNav otonom navigasyon: map_server + AMCL + move_base (+ RViz)
+  <!-- MediNav iki robotlu otonom navigasyon:
+         ortak map_server (/map) + her robot icin AMCL + move_base + filo koordinatoru (+ RViz)
        Once simulasyonu baslatin:  roslaunch medinav_gazebo hospital_world.launch
-       Baslangic pozu hospital_world.launch ile ayni olmali (varsayilan: Hasta Odasi 1). -->
-  <arg name="map_file" default="$(find medinav_navigation)/maps/hospital.yaml"/>
-  <arg name="x"   default="-13.4"/>
-  <arg name="y"   default="8.0"/>
-  <arg name="yaw" default="0.0"/>
-  <arg name="rviz" default="true"/>
+       Baslangic pozlari hospital_world.launch ile ayni olmali. -->
+  <arg name="map_file"    default="$(find medinav_navigation)/maps/hospital.yaml"/>
+  <arg name="robot2"      default="true" doc="false: yalnizca robot1"/>
+  <arg name="robot1_x"    default="-13.4"/>
+  <arg name="robot1_y"    default="8.0"/>
+  <arg name="robot1_yaw"  default="0.0"/>
+  <arg name="robot2_x"    default="10.6"/>
+  <arg name="robot2_y"    default="9.0"/>
+  <arg name="robot2_yaw"  default="-1.5708"/>
+  <arg name="coordinator" default="true" doc="Robotlar arasi koordinasyon + gorev dagitici"/>
+  <arg name="rviz"        default="true"/>
 
-  <node pkg="map_server" type="map_server" name="map_server" args="$(arg map_file)"/>
-
-  <node pkg="amcl" type="amcl" name="amcl" output="screen">
-    <rosparam file="$(find medinav_navigation)/config/amcl.yaml" command="load"/>
-    <param name="initial_pose_x" value="$(arg x)"/>
-    <param name="initial_pose_y" value="$(arg y)"/>
-    <param name="initial_pose_a" value="$(arg yaw)"/>
-    <!-- Robot bilinen pozda dogar: baslangic belirsizligi kucuk (std 0.1 m, ~6 derece).
-         Varsayilan (0.5 m) ile AMCL ilk metrelerde 0.4 m'ye varan hata yapip robotu
-         Hasta Odasi 1 kapisinda takiliyordu. -->
-    <param name="initial_cov_xx" value="0.01"/>
-    <param name="initial_cov_yy" value="0.01"/>
-    <param name="initial_cov_aa" value="0.01"/>
+  <!-- Tek, ortak harita sunucusu: /map (frame: map) -->
+  <node pkg="map_server" type="map_server" name="map_server" args="$(arg map_file)">
+    <param name="frame_id" value="map"/>
   </node>
 
-  <node pkg="move_base" type="move_base" name="move_base" output="screen" respawn="false">
-    <rosparam file="$(find medinav_navigation)/config/move_base.yaml" command="load"/>
-    <rosparam file="$(find medinav_navigation)/config/costmap_common.yaml" command="load" ns="global_costmap"/>
-    <rosparam file="$(find medinav_navigation)/config/costmap_common.yaml" command="load" ns="local_costmap"/>
-    <rosparam file="$(find medinav_navigation)/config/global_costmap.yaml" command="load"/>
-    <rosparam file="$(find medinav_navigation)/config/local_costmap.yaml" command="load"/>
-    <rosparam file="$(find medinav_navigation)/config/dwa_local_planner.yaml" command="load"/>
+  <include file="$(find medinav_navigation)/launch/robot_navigation.launch">
+    <arg name="robot" value="robot1"/>
+    <arg name="x"     value="$(arg robot1_x)"/>
+    <arg name="y"     value="$(arg robot1_y)"/>
+    <arg name="yaw"   value="$(arg robot1_yaw)"/>
+  </include>
+  <include if="$(arg robot2)" file="$(find medinav_navigation)/launch/robot_navigation.launch">
+    <arg name="robot" value="robot2"/>
+    <arg name="x"     value="$(arg robot2_x)"/>
+    <arg name="y"     value="$(arg robot2_y)"/>
+    <arg name="yaw"   value="$(arg robot2_yaw)"/>
+  </include>
+
+  <node if="$(arg coordinator)" pkg="medinav_navigation" type="fleet_coordinator.py"
+        name="fleet_coordinator" output="screen">
+    <!-- Python ciktisi tamponlanmasin: karar loglari (BEKLE/DEVAM, atama) terminale aninda dussun -->
+    <env name="PYTHONUNBUFFERED" value="1"/>
+    <rosparam if="$(arg robot2)" param="robots">[robot1, robot2]</rosparam>
+    <rosparam unless="$(arg robot2)" param="robots">[robot1]</rosparam>
   </node>
 
   <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz"
