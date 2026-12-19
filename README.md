@@ -270,8 +270,9 @@ RViz'in üst araç çubuğunda her robot için ayrı **2D Nav Goal** ve **2D Pos
 soldaki çift robot1'e, sağdaki çift robot2'ye aittir. Sol paneldeki `robot1` ve `robot2` grupları,
 her robotun lidarını, yolunu ve costmap'ini ayrı renklerle gösterir.
 
-> Robotları farklı başlangıç pozlarında başlatırsanız aynı `robot1_x`, `robot1_y`, `robot1_yaw` (ve robot2)
-> değerlerini `navigation.launch` dosyasına da verin. Ya da RViz'deki **2D Pose Estimate** aracını kullanın.
+> Simülasyonda AMCL başlangıç pozları açılışta Gazebo'daki gerçek pozdan otomatik alınır
+> (`sim_initial_pose.py`). Bu sayede `navigation.launch` Gazebo kapatılmadan yeniden açılsa bile robotlar
+> doğru yerde başlar. Konum yine de kayarsa RViz'deki **2D Pose Estimate** aracını kullanın.
 > Tek robotla çalışmak için iki launch dosyasına da `robot2:=false` verin.
 
 ### 5.6 Görev betiği: hastane birimleri arasında taşıma
