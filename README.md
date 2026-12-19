@@ -67,7 +67,7 @@ ve hasta konforunu gözeten bir otonom robota devretmenin simülasyon ortamında
 |---|---|
 | `medinav_gazebo` | Hastane dünyası (`worlds/`), birim/hedef konumları (`config/hospital_locations.yaml`), dünya üreteci (`scripts/build_hospital_world.py`), ana başlatma dosyası (`launch/hospital_world.launch`), namespace'li robot doğurma (`launch/spawn_robot.launch`) |
 | `medinav_description` | Waffle + taşıma platformu URDF/Xacro modeli (`urdf/medinav_carrier.urdf.xacro`), RViz'de model inceleme |
-| `medinav_navigation` | Ortak hastane haritası (`maps/`), robot başına AMCL + move_base (`launch/robot_navigation.launch`, `config/`), `navigation.launch`, filo koordinatörü `fleet_coordinator.py`, görev betiği `hastane_gorev.py`, ortak modül `src/medinav_navigation/fleet.py`, harita üreteci `build_map.py` |
+| `medinav_navigation` | Ortak hastane haritası (`maps/`), robot başına AMCL + move_base (`launch/robot_navigation.launch`, `config/`), `navigation.launch`, filo koordinatörü `fleet_coordinator.py`, kontrol paneli `kontrol_paneli.py`, görev betiği `hastane_gorev.py`, ortak modül `src/medinav_navigation/fleet.py`, harita üreteci `build_map.py` |
 | `turtlebot3_*` | TurtleBot3 açıklama, mesaj, bringup ve klavye teleop paketleri (depo içinde, ek kurulum gerektirmez) |
 | `models/` | Hastane ve insan modelleri: `Nurse`, `FemaleVisitorSit`, `MalePatientBed`, `BPCart`, `BedsideTable`, `Chair` |
 
@@ -78,8 +78,9 @@ Taşıma görevinde "hedefe en kısa sürede varmak" tek ölçüt değildir; tas
   Gazebo'da kaymaması için sürtünme parametreleri ayarlanmıştır.
 - **Ölçülebilir konfor:** Oturak merkezine `patient_seat_frame` referans çerçevesi yerleştirilmiştir. Bu çerçeve
   üzerinden hastanın maruz kaldığı **ivme ve sarsıntı (jerk)** değerleri ölçülerek hız/ivme limitleri belirlenecektir.
-- **Yumuşak hareket:** Yerel planlayıcı (DWA), TurtleBot3 varsayılanlarından çok daha düşük limitlerle çalışır:
-  en fazla 0.22 m/s ve 0.8 rad/s hız, 0.4 m/s² doğrusal ve 1.0 rad/s² açısal ivme. Geri vites yalnızca
+- **Yumuşak hareket:** Yerel planlayıcı (DWA), TurtleBot3 varsayılanlarından çok daha düşük ivme limitleriyle
+  çalışır: 0.4 m/s² doğrusal ve 1.0 rad/s² açısal ivme. Hız simülasyonda koridorda 0.40 m/s, odada 0.20 m/s,
+  dönüşte 1.2 rad/s ile sınırlıdır (bkz. 1.5, oda / koridor mantığı). Geri vites yalnızca
   dar yerlerde hizalanmak için ve en fazla 0.05 m/s ile kullanılır.
   Duvar ve mobilyalara 0.6 m'lik şişirme (inflation) bölgesiyle mesafe korunur.
 - **Algılama sürekliliği:** Platform dikmelerinin çarpışma (collision) modeli yoktur, böylece LiDAR görüşü kapanmaz.
@@ -98,6 +99,7 @@ Taşıma görevinde "hedefe en kısa sürede varmak" tek ölçüt değildir; tas
 | 6 | Görev yöneticisi (sıralı görev, yeniden deneme, görev dağıtıcı) | ✅ Tamamlandı |
 | 7 | İki robotlu filo: namespace izolasyonu, robotlar arası iletişim, çarpışma/kilitlenme önleme | ✅ Tamamlandı |
 | 8 | Konfor metrikleri (ivme/sarsıntı ölçümü) | ⏳ Planlandı |
+| 9 | Kontrol paneli, zemindeki oda isimleri, kapı ortalama (oda/koridor mantığı), koridorda tahminli kaçış | 🧪 Simülasyonda test ediliyor |
 
 ### 1.5 Çoklu Robot Mimarisi
 
@@ -125,12 +127,34 @@ map ─┬─ robot1/odom ── robot1/base_footprint ── robot1/base_link �
 | `/<robot>/fleet/hold` | → robot | `true`: dur ve bekle, `false`: devam et |
 | `/<robot>/fleet/yield` | → robot | Kilitlenmede çekilme noktası |
 | `/fleet/task_request` | kullanıcı → | Yeni görev: `"hasta_odasi_3 radyoloji"` |
-| `/fleet/task_events` | koordinatör → | Görev atandı / tamamlandı / başarısız |
+| `/fleet/task_events` | koordinatör → | Görev sıraya alındı / atandı / tamamlandı / başarısız / iptal |
+| `/fleet/cancel` | kullanıcı → | `"robot1"`, `"robot2"` veya `"all"`: aktif görevi ve sıradaki görevlerini iptal et |
+| `/<robot>/fleet/cancel` | koordinatör → robot | Başka süreçte (`hastane_gorev.py`) çalışan görevi iptal et |
+| `/fleet/speed_limits` | kullanıcı → | `{"koridor": 0.40, "oda": 0.20}`: hız sınırları (m/s), anında uygulanır |
+
+**Oda / koridor mantığı** (`fleet.py`, `Hospital.route`): Odalar ve kapıları `hospital_locations.yaml` içindeki
+`rooms` bölümündedir (dünya üreteci yazar). Robot ile hedef farklı bölgelerdeyse görev ara noktalara bölünür:
+- **Odadan çıkış:** Robot önce kapının 1 m içinde durur ve yüzünü kapıya döner (ortalanma). Sonra kapıdan düz geçip
+  koridorun orta eksenine çıkar.
+- **Odaya giriş:** Robot kapının önünde, koridor ekseninde durup kapıya döner. Sonra içeri girip hedefe gider.
+- **Hız:** Koridorda 0.40 m/s, oda ve kapı bölgesinde (kapıya 1.3 m) 0.20 m/s. `navigation.launch` argümanlarıyla
+  değiştirilebilir: `koridor_hizi:=0.26 oda_hizi:=0.15` (gerçek TurtleBot3 Waffle en fazla 0.26 m/s gider).
+- Hemşire istasyonu (4 m) ve bekleme salonu (5 m) geniş ağızlı olduğu için ortalanma yapılmaz, yalnızca oda hızı uygulanır.
+
+**Koridorda tahminli kaçış:** İki robot da görevdeyken koordinatör, ikisinin global yolunu (navfn) aynı hızla
+(0.35 m/s) gidiyormuş gibi 15 s ileriye simüle eder. Robotlar 0.9 m'den fazla yaklaşacaksa ve karşı karşıya
+geliyorlarsa karşılaşma erkenden başlar:
+- **Hedefine (kalan yol) daha uzak olan robot** koridordaysa kenara çekilir. Kaçış noktası, öncelikli robotun
+  sonraki 10 m'lik yolundan en az 0.9 m uzakta, duvara 0.45 m pay bırakan ve düz gidilebilen en yakın noktadır.
+  Eşit durumda robotun sağ tarafı tercih edilir.
+- Öncelikli robot yanından geçince kaçan robot yoluna devam eder (en fazla 60 s bekler).
+- Kaçış noktası bulunamazsa veya robot oda/kapı bölgesindeyse aşağıdaki bekleme kuralları geçerlidir.
+  Aynı yönde giden veya dik kesişen robotlar için de bu kurallar kullanılır.
 
 **Çarpışma ve kilitlenme önleme kuralları:**
 - **Öncelik:** İki robot görevdeyken aralarındaki mesafe 2.5 m'nin altına düşerse karşılaşma başlar. Öncelik o
-  anda hedefine daha yakın olan robota verilir (eşitlikte robot1) ve karşılaşma bitene kadar değişmez.
-- **Yavaşlama:** Düşük öncelikli robot 2.5 m içinde yavaşlar (0.08 m/s).
+  anda hedefine (kalan yol) daha yakın olan robota verilir (eşitlikte robot1) ve karşılaşma bitene kadar değişmez.
+- **Yavaşlama:** Düşük öncelikli robot 2.5 m içinde yavaşlar (0.10 m/s).
 - **Bekleme:** Düşük öncelikli robot 1.5 m içinde durur (`WAITING`). Mesafe 2.0 m'yi aşınca yoluna devam eder.
 - **Kilitlenme:** Düşük öncelikli robot beklerken öncelikli robot 15 s boyunca ilerleyemezse, düşük öncelikli robot
   öncelikli robotun yolundan uzak bir noktaya çekilir. Bu da işe yaramazsa roller değişir.
@@ -168,7 +192,7 @@ ROS Noetic kurulu değilse önce resmî kılavuzu izleyin: <http://wiki.ros.org/
 **Tek komutla tüm bağımlılıklar** (simülasyon + RViz + SLAM/navigasyon fazları):
 
 ```bash
-sudo apt update && sudo apt install -y git python3-catkin-tools ros-noetic-gazebo-ros-pkgs ros-noetic-xacro ros-noetic-robot-state-publisher ros-noetic-joint-state-publisher ros-noetic-joint-state-publisher-gui ros-noetic-rviz ros-noetic-diagnostic-msgs ros-noetic-slam-gmapping ros-noetic-navigation ros-noetic-dwa-local-planner
+sudo apt update && sudo apt install -y git python3-catkin-tools ros-noetic-gazebo-ros-pkgs ros-noetic-xacro ros-noetic-robot-state-publisher ros-noetic-joint-state-publisher ros-noetic-joint-state-publisher-gui ros-noetic-rviz ros-noetic-diagnostic-msgs ros-noetic-slam-gmapping ros-noetic-navigation ros-noetic-dwa-local-planner python3-pil
 ```
 
 > **Not:** `rosdep install` kullanmayın. Depodaki `turtlebot3_bringup` paketi gerçek robot sürücülerini
@@ -263,10 +287,11 @@ birebir üretilmiştir: duvarlar, bankolar, yataklar, sandalyeler, arabalar ve i
 ```bash
 # T1: simülasyon
 roslaunch medinav_gazebo hospital_world.launch
-# T2: harita + AMCL + move_base + RViz
+# T2: harita + AMCL + move_base + filo koordinatörü + kontrol paneli + RViz
 roslaunch medinav_navigation navigation.launch
+# RViz istemiyorsanız:  roslaunch medinav_navigation navigation.launch rviz:=false
 ```
-RViz'in üst araç çubuğunda her robot için ayrı **2D Nav Goal** ve **2D Pose Estimate** araçları vardır:
+Robotlara görev vermenin en kolay yolu **kontrol paneli**dir (5.5.1). RViz de kullanılabilir: RViz'in üst araç çubuğunda her robot için ayrı **2D Nav Goal** ve **2D Pose Estimate** araçları vardır:
 soldaki çift robot1'e, sağdaki çift robot2'ye aittir. Sol paneldeki `robot1` ve `robot2` grupları,
 her robotun lidarını, yolunu ve costmap'ini ayrı renklerle gösterir.
 
@@ -274,6 +299,24 @@ her robotun lidarını, yolunu ve costmap'ini ayrı renklerle gösterir.
 > (`sim_initial_pose.py`). Bu sayede `navigation.launch` Gazebo kapatılmadan yeniden açılsa bile robotlar
 > doğru yerde başlar. Konum yine de kayarsa RViz'deki **2D Pose Estimate** aracını kullanın.
 > Tek robotla çalışmak için iki launch dosyasına da `robot2:=false` verin.
+
+#### 5.5.1 Kontrol paneli
+`navigation.launch` ile **MediNav Kontrol Paneli** penceresi de açılır (`panel:=false` ile kapatılır; elle açmak için
+`rosrun medinav_navigation kontrol_paneli.py`).
+- **Robot** (robot1 / robot2 / boştaki en yakın robot) ve **hedef** seçip **Gönder**'e basın. Hedefe çift tıklamak da
+  gönderir. Seçilen robot görevdeyse panel sorar: mevcut görevi iptal edip hemen gitsin mi, yoksa yeni görev sıraya mı
+  eklensin?
+- Her robotun durumu canlı görünür: Boşta / Gidiyor / Bekliyor / Vardı, bulunduğu oda, hedefi, o anki adımı
+  (ör. "Hasta Odası 1 kapısı (ortalanma)"), bekleme nedeni ve hız sınırı.
+- Robot satırındaki **İptal** düğmesi o robotun görevini, **Hepsini durdur** ise tüm görevleri iptal eder.
+- **Hız ayarı:** Koridor hızı ve oda / kapı hızı ayrı ayrı seçilip **Uygula**'ya basılır (0.05–0.80 m/s).
+  Robotlar giderken de anında uygulanır. Açılış değerleri `koridor_hizi` ve `oda_hizi` launch argümanlarıdır.
+- "Pencereyi Gazebo'nun üstünde tut" seçeneğiyle panel Gazebo penceresinin önünde kalır.
+
+Gazebo'da her odanın zemininde ismi yazar (`models/medinav_labels`, collision'sız). Böylece panelden seçilen
+hedefin yeri Gazebo'da kolayca bulunur. Mavi tabelalar gidilebilen birimler ve koridorlardır. Gri tabelalar
+(Merdiven / Asansör, Personel / Teknik, WC / Teknik) girişi olmayan kapalı alanlardır; yalnızca isimdir ve
+panelde hedef olarak yer almaz.
 
 ### 5.6 Görev betiği: hastane birimleri arasında taşıma
 `hastane_gorev.py`, hedefleri `medinav_gazebo/config/hospital_locations.yaml` dosyasındaki 18 adlandırılmış noktadan
@@ -300,9 +343,12 @@ Tanımlı noktalar: `baslangic`, `hasta_odasi_1`…`hasta_odasi_4`, `hemsire_ist
 
 ### 5.7 Görev dağıtıcı: görevi boştaki en yakın robota ver
 Görevi robot seçmeden gönderin. Koordinatör görevi, boşta (`IDLE`) olan ve görevin ilk noktasına en yakın
-robota atar. Boşta robot yoksa görev kuyrukta bekler.
+robota atar. Boşta robot yoksa görev kuyrukta bekler. Kontrol paneli de bu topic'leri kullanır.
 ```bash
 rostopic pub -1 /fleet/task_request std_msgs/String "data: hasta_odasi_3 radyoloji"
+rostopic pub -1 /fleet/task_request std_msgs/String "data: robot2 radyoloji"           # belirli robot
+rostopic pub -1 /fleet/task_request std_msgs/String "data: robot2 --simdi eczane_depo" # mevcut görevi iptal et
+rostopic pub -1 /fleet/cancel std_msgs/String "data: robot1"                            # iptal (all: hepsi)
 rostopic echo /fleet/task_events      # hangi robota atandı, tamamlandı mı
 ```
 
@@ -317,13 +363,13 @@ rosrun rqt_tf_tree rqt_tf_tree                   # TF ağacı: map altında iki 
 ```
 Koordinatörün kararları, `navigation.launch` terminalinde anlık görünür. Örnek akış:
 - `Karsilasma robot1-robot2 (2.49 m): oncelik robot2, robot1 yol verecek`
-- `robot1: hiz siniri 0.08 m/s`
+- `robot1: hiz siniri 0.10 m/s (yavasla)`
 - `robot1: BEKLE - robot2 gecene kadar bekliyor (1.5 m)`
 - `robot1: DEVAM`
 
 ### 5.9 Dünya değişirse haritayı yeniden üretme
 ```bash
-rosrun medinav_gazebo build_hospital_world.py     # dünya + hedef noktaları
+rosrun medinav_gazebo build_hospital_world.py     # dünya + hedef noktaları + odalar + zemin tabelaları
 rosrun medinav_navigation build_map.py            # maps/hospital.pgm + hospital.yaml
 ```
 
@@ -336,6 +382,7 @@ medinav/
 ├── models/                      # Gazebo modelleri (GAZEBO_MODEL_PATH ile otomatik yüklenir)
 │   ├── BedsideTable/  BPCart/  Chair/
 │   ├── FemaleVisitorSit/  MalePatientBed/  Nurse/
+│   ├── medinav_labels/          # zemindeki oda isim tabelaları (build_hospital_world.py üretir)
 └── src/
     ├── medinav_gazebo/          # dünya, launch, hedef konumları, dünya üreteci
     │   ├── config/hospital_locations.yaml

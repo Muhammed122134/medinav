@@ -15,6 +15,10 @@
   <arg name="sim"         default="true"
        doc="true: AMCL baslangic pozlari Gazebo'daki gercek pozdan alinir (robotN_x/y/yaw yedek)"/>
   <arg name="rviz"        default="true"/>
+  <arg name="koridor_hizi" default="0.40" doc="Koridorda en yuksek hiz (m/s). Gercek Waffle: 0.26"/>
+  <arg name="oda_hizi"     default="0.20" doc="Oda ve kapi bolgesinde en yuksek hiz (m/s)"/>
+  <arg name="panel"       default="true"
+       doc="Kontrol paneli: robot + hedef secip gorev gonderme (coordinator:=true gerekir)"/>
 
   <!-- Tek, ortak harita sunucusu: /map (frame: map) -->
   <node pkg="map_server" type="map_server" name="map_server" args="$(arg map_file)">
@@ -38,6 +42,8 @@
         name="fleet_coordinator" output="screen">
     <!-- Python ciktisi tamponlanmasin: karar loglari (BEKLE/DEVAM, atama) terminale aninda dussun -->
     <env name="PYTHONUNBUFFERED" value="1"/>
+    <param name="normal_speed" value="$(arg koridor_hizi)"/>
+    <param name="room_speed"   value="$(arg oda_hizi)"/>
     <rosparam if="$(arg robot2)" param="robots">[robot1, robot2]</rosparam>
     <rosparam unless="$(arg robot2)" param="robots">[robot1]</rosparam>
   </node>
@@ -45,6 +51,13 @@
   <!-- Simulasyon: navigasyon Gazebo kapatilmadan yeniden acilsa bile AMCL dogru pozla baslar -->
   <node if="$(arg sim)" pkg="medinav_navigation" type="sim_initial_pose.py" name="sim_initial_pose"
         output="screen">
+    <rosparam if="$(arg robot2)" param="robots">[robot1, robot2]</rosparam>
+    <rosparam unless="$(arg robot2)" param="robots">[robot1]</rosparam>
+  </node>
+
+  <!-- Kontrol paneli: RViz yerine buradan robot ve hedef secilir -->
+  <node if="$(eval arg('panel') and arg('coordinator'))" pkg="medinav_navigation"
+        type="kontrol_paneli.py" name="kontrol_paneli" output="screen">
     <rosparam if="$(arg robot2)" param="robots">[robot1, robot2]</rosparam>
     <rosparam unless="$(arg robot2)" param="robots">[robot1]</rosparam>
   </node>

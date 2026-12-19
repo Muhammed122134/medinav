@@ -1,18 +1,21 @@
-# Hasta konforu icin TurtleBot3 Waffle varsayilanlarindan daha yumusak limitler:
-#   hiz 0.26 -> 0.22 m/s, donus 1.82 -> 0.8 rad/s,
+# Hasta konforu icin TurtleBot3 Waffle varsayilanlarindan daha yumusak IVME limitleri:
 #   ivme 2.5 -> 0.4 m/s^2, acisal ivme 3.2 -> 1.0 rad/s^2, geri vites en fazla 0.05 m/s.
+# Hiz: simulasyonda 0.40 m/s (koridor), donus 1.2 rad/s. (Gercek Waffle en fazla 0.26 m/s gider.)
+# Filo koordinatoru bolgeye gore hizi dinamik olarak degistirir: koridorda koridor_hizi,
+# oda/kapi bolgesinde oda_hizi (navigation.launch argumanlari). Buradaki deger, koordinator
+# calismiyorsa (coordinator:=false) kullanilan ust sinirdir.
 DWAPlannerROS:
-  max_vel_x: 0.22
+  max_vel_x: 0.40
   # Cok yavas geri vites: dar kapida kasaya sikisan robot hafifce geri cekilip hizalanabilir.
   # Hasta Odasi 1 cikisi, 4 zor baslangic yonunde: geri vitessiz 1 basarisiz, -0.05 ile 4/4.
   min_vel_x: -0.05
   max_vel_y: 0.0
   min_vel_y: 0.0
-  max_vel_trans: 0.22
+  max_vel_trans: 0.40
   # Alt sinirlar, durustan bir kontrol adiminda (0.1 s) ulasilabilen hizin altinda olmali:
   #   0.4 m/s^2 * 0.1 s = 0.04 m/s,  1.0 rad/s^2 * 0.1 s = 0.1 rad/s
   min_vel_trans: 0.02
-  max_vel_theta: 0.8
+  max_vel_theta: 1.2
   min_vel_theta: 0.05
   acc_lim_x: 0.4
   acc_lim_y: 0.0

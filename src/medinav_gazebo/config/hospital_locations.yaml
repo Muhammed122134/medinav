@@ -6,109 +6,188 @@ frame_id: map
 locations:
   baslangic:
     label: "Baslangic / Sarj Noktasi (Hasta Odasi 1)"
+    name: "Başlangıç / Şarj Noktası"
     center: [-14.85, 9.50]
     x: -13.40
     y: 8.00
     yaw: 0.0000
   hasta_odasi_1:
     label: "Hasta Odasi 1 - Yatak Ucu"
+    name: "Hasta Odası 1"
     center: [-14.85, 9.50]
     x: -14.41
     y: 9.50
     yaw: 3.1416
   hasta_odasi_2:
     label: "Hasta Odasi 2 - Yatak Ucu"
+    name: "Hasta Odası 2"
     center: [-14.85, 3.75]
     x: -14.41
     y: 3.75
     yaw: 3.1416
   hasta_odasi_3:
     label: "Hasta Odasi 3 - Yatak Ucu"
+    name: "Hasta Odası 3"
     center: [-6.50, 5.05]
     x: -6.50
     y: 5.41
     yaw: 1.5708
   hasta_odasi_4:
     label: "Hasta Odasi 4 - Yatak Ucu"
+    name: "Hasta Odası 4"
     center: [6.50, 5.05]
     x: 6.50
     y: 5.41
     yaw: 1.5708
   hemsire_istasyonu:
     label: "Ana Hemsire Istasyonu - Banko Onu"
+    name: "Hemşire İstasyonu"
     center: [0.00, 5.05]
     x: 0.00
     y: 3.30
     yaw: 1.5708
   bekleme_salonu:
     label: "Bekleme Salonu / Poliklinik Girisi"
+    name: "Bekleme Salonu"
     center: [0.00, -5.60]
     x: 0.00
     y: -3.50
     yaw: -1.5708
   radyoloji:
     label: "Radyoloji ve Goruntuleme (MR / Rontgen)"
+    name: "Radyoloji"
     center: [14.85, 0.00]
     x: 14.30
     y: 1.00
     yaw: 0.0000
   acil_triyaj:
     label: "Acil Mudahale / Triyaj"
+    name: "Acil / Triyaj"
     center: [14.85, 8.50]
     x: 14.40
     y: 8.50
     yaw: 0.0000
   eczane_depo:
     label: "Eczane ve Tibbi Ekipman Deposu"
+    name: "Eczane / Depo"
     center: [14.85, -8.50]
     x: 14.00
     y: -8.50
     yaw: 0.0000
   fizik_tedavi:
     label: "Fizik Tedavi / Rehabilitasyon"
+    name: "Fizik Tedavi"
     center: [-14.85, -7.75]
     x: -14.60
     y: -6.50
     yaw: 3.1416
   koridor_merkez:
     label: "Ana Arter Koridoru - Merkez"
+    name: "Ana Koridor - Merkez"
     center: [0.00, 0.00]
     x: 0.00
     y: 0.00
     yaw: 0.0000
   kavsak_bati:
     label: "Bati Kanat / Arter Kavsagi"
+    name: "Batı Kavşak"
     center: [-10.60, 0.00]
     x: -10.60
     y: 0.00
     yaw: 0.0000
   kavsak_dogu:
     label: "Dogu Kanat / Arter Kavsagi"
+    name: "Doğu Kavşak"
     center: [10.60, 0.00]
     x: 10.60
     y: 0.00
     yaw: 0.0000
   bati_kanat_kuzey:
     label: "Bati Kanat Koridoru - Kuzey"
+    name: "Batı Kanat - Kuzey"
     center: [-10.60, 9.00]
     x: -10.60
     y: 9.00
     yaw: -1.5708
   bati_kanat_guney:
     label: "Bati Kanat Koridoru - Guney"
+    name: "Batı Kanat - Güney"
     center: [-10.60, -9.00]
     x: -10.60
     y: -9.00
     yaw: 1.5708
   dogu_kanat_kuzey:
     label: "Dogu Kanat Koridoru - Kuzey"
+    name: "Doğu Kanat - Kuzey"
     center: [10.60, 9.00]
     x: 10.60
     y: 9.00
     yaw: -1.5708
   dogu_kanat_guney:
     label: "Dogu Kanat Koridoru - Guney"
+    name: "Doğu Kanat - Güney"
     center: [10.60, -9.00]
     x: 10.60
     y: -9.00
     yaw: 1.5708
+# rooms: oda / koridor mantigi. rect: [x0, x1, y0, y1] (bunlarin disi koridor).
+# doors: center = kapi ortasi, inside = kapinin 1.0 m icerisi (cikista ortalanma noktasi),
+#        outside = kapi onundeki koridor ekseni (giriste ortalanma noktasi)
+rooms:
+  hasta_odasi_1:
+    rect: [-17.50, -12.20, 6.50, 12.50]
+    doors:
+      - center: [-12.20, 9.50]
+        inside: [-13.20, 9.50]
+        outside: [-10.60, 9.50]
+  hasta_odasi_2:
+    rect: [-17.50, -12.20, 1.00, 6.50]
+    doors:
+      - center: [-12.20, 3.75]
+        inside: [-13.20, 3.75]
+        outside: [-10.60, 3.75]
+  fizik_tedavi:
+    rect: [-17.50, -12.20, -12.50, -3.00]
+    doors:
+      - center: [-12.20, -7.00]
+        inside: [-13.20, -7.00]
+        outside: [-10.60, -7.00]
+  hasta_odasi_3:
+    rect: [-9.00, -4.00, 1.60, 8.50]
+    doors:
+      - center: [-6.50, 1.60]
+        inside: [-6.50, 2.60]
+        outside: [-6.50, 0.00]
+  hemsire_istasyonu:
+    rect: [-4.00, 4.00, 1.60, 8.50]
+    doors: []
+  hasta_odasi_4:
+    rect: [4.00, 9.00, 1.60, 8.50]
+    doors:
+      - center: [6.50, 1.60]
+        inside: [6.50, 2.60]
+        outside: [6.50, 0.00]
+  bekleme_salonu:
+    rect: [-6.00, 6.00, -9.60, -1.60]
+    doors: []
+  acil_triyaj:
+    rect: [12.20, 17.50, 4.50, 12.50]
+    doors:
+      - center: [12.20, 10.50]
+        inside: [13.20, 10.50]
+        outside: [10.60, 10.50]
+      - center: [12.20, 6.50]
+        inside: [13.20, 6.50]
+        outside: [10.60, 6.50]
+  radyoloji:
+    rect: [12.20, 17.50, -4.50, 4.50]
+    doors:
+      - center: [12.20, 0.00]
+        inside: [13.20, 0.00]
+        outside: [10.60, 0.00]
+  eczane_depo:
+    rect: [12.20, 17.50, -12.50, -4.50]
+    doors:
+      - center: [12.20, -8.50]
+        inside: [13.20, -8.50]
+        outside: [10.60, -8.50]

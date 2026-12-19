@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<!-- OTOMATIK URETILDI: medinav_gazebo/scripts/build_hospital_world.py (LABELS) -->
+<sdf version="1.7">
+  <model name="medinav_labels">
+    <static>true</static>
+    <link name="link">
+      <visual name="hasta_odasi_1"><pose>-14.850 7.300 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/hasta_odasi_1.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="hasta_odasi_2"><pose>-14.850 1.900 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/hasta_odasi_2.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="merdiven"><pose>-14.850 -1.000 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/merdiven.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="fizik_tedavi"><pose>-14.400 -4.100 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/fizik_tedavi.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="hasta_odasi_3"><pose>-6.500 3.000 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/hasta_odasi_3.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="hemsire"><pose>0.000 2.900 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/hemsire.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="hasta_odasi_4"><pose>6.500 3.000 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/hasta_odasi_4.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="personel"><pose>0.000 10.500 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/personel.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="bekleme"><pose>1.200 -4.400 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/bekleme.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="wc_bati"><pose>-7.500 -5.500 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/wc_bati.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="wc_dogu"><pose>7.500 -5.500 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/wc_dogu.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="radyoloji"><pose>14.850 -1.600 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/radyoloji.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="acil"><pose>14.300 5.400 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/acil.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="eczane"><pose>14.600 -6.800 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/eczane.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="ana_koridor"><pose>-3.500 0.000 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/ana_koridor.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="bati_kanat"><pose>-10.600 -4.500 0.004 0 0 1.5708</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/bati_kanat.dae</uri></mesh></geometry>
+      </visual>
+      <visual name="dogu_kanat"><pose>10.600 4.500 0.004 0 0 1.5708</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/dogu_kanat.dae</uri></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

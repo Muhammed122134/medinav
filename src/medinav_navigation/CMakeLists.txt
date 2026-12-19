@@ -12,6 +12,7 @@ catkin_install_python(PROGRAMS
   scripts/fleet_coordinator.py
   scripts/sim_initial_pose.py
   scripts/build_map.py
+  scripts/kontrol_paneli.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
