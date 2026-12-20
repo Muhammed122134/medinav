@@ -7,6 +7,9 @@ MediNav, hastane içinde hastaları birimler arasında (hasta odası → radyolo
 hastane katı, hasta taşıma platformu monte edilmiş iki TurtleBot3 Waffle, ortak harita üzerinde robot başına
 otonom navigasyon ve robotların birbiriyle haberleşip çarpışma/kilitlenme önlediği bir filo koordinatöründen oluşur.
 
+**Final raporu:** [`docs/rapor/MediNav_Final_Raporu.pdf`](docs/rapor/MediNav_Final_Raporu.pdf)
+(LaTeX kaynağı: [`docs/rapor/latex/`](docs/rapor/latex/), IEEE konferans şablonu; Overleaf'te derlenebilir)
+
 ---
 
 ## İçindekiler
@@ -474,6 +477,8 @@ Sonuçlar `~/medinav_sonuclar/<etiket>_<tarih>/` klasörüne yazılır:
 
 ```
 medinav/
+├── docs/
+│   └── rapor/                   # final raporu (PDF) ve LaTeX kaynağı
 ├── models/                      # Gazebo modelleri (GAZEBO_MODEL_PATH ile otomatik yüklenir)
 │   ├── BedsideTable/  BPCart/  Chair/
 │   ├── FemaleVisitorSit/  MalePatientBed/  Nurse/

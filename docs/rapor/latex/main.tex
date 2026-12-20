@@ -1,0 +1,693 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% Gerekli Paketler
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,shapes.geometric}
+
+% --- Türkçe başlık adları ---
+\renewcommand{\figurename}{Şekil}
+\renewcommand{\tablename}{Tablo}
+\renewcommand{\abstractname}{Özet}
+\renewcommand{\IEEEkeywordsname}{Anahtar Kelimeler}
+\renewcommand{\refname}{Kaynakça}
+\floatname{algorithm}{Algoritma}
+\renewcommand{\algorithmicrequire}{\textbf{Girdi:}}
+\renewcommand{\algorithmicensure}{\textbf{Çıktı:}}
+
+% --- Deney sonuçları gelene kadar yer tutucu (kırmızı) ---
+\newcommand{\yer}[1]{\textcolor{red}{#1}}
+% Yer tutucu şekil: dosya varsa görüntüler, yoksa çerçeve çizer
+\newcommand{\sekil}[3]{\IfFileExists{#1}{\includegraphics[width=#2]{#1}}{%
+  \fbox{\begin{minipage}[c][3.2cm][c]{\dimexpr#2-2\fboxsep-2\fboxrule\relax}\centering\small\textcolor{red}{[#3]}\end{minipage}}}}
+
+\begin{document}
+
+% --- MAKALENİN BAŞLIĞI ---
+\title{MediNav: ROS Tabanlı İki Robotlu Otonom Hasta Taşıma Sistemi\\ \large Final Raporu}
+
+% --- YAZAR BİLGİLERİ ---
+\author{
+\IEEEauthorblockN{1\textsuperscript{st} Zeynep Eylül Eroğlu}
+\IEEEauthorblockA{\textit{Bilgisayar Mühendisliği Bölümü} \\
+\textit{Amasya Üniversitesi}\\
+Nevşehir, Türkiye \\
+232201032 \\
+eylleroglu@gmail.com}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Yağmur Çekinmez}
+\IEEEauthorblockA{\textit{Bilgisayar Mühendisliği Bölümü} \\
+\textit{Amasya Üniversitesi}\\
+İstanbul, Türkiye \\
+232201056 \\
+yagmurcknmz8@gmail.com}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} Keziban Gül Karabaş}
+\IEEEauthorblockA{\textit{Bilgisayar Mühendisliği Bölümü} \\
+\textit{Amasya Üniversitesi}\\
+Muğla, Türkiye \\
+232201028 \\
+gulkarabas48@gmail.com}
+\and
+\IEEEauthorblockN{4\textsuperscript{th} Muhammed Yıldız}
+\IEEEauthorblockA{\textit{Bilgisayar Mühendisliği Bölümü} \\
+\textit{Amasya Üniversitesi}\\
+İstanbul, Türkiye \\
+232201042 \\
+muhammedyldz766@gmail.com}
+\and
+\IEEEauthorblockN{5\textsuperscript{th} Kadir Can Yılmaz}
+\IEEEauthorblockA{\textit{Bilgisayar Mühendisliği Bölümü} \\
+\textit{Amasya Üniversitesi}\\
+Bursa, Türkiye \\
+232201049 \\
+kadircan\_620@hotmail.com}
+}
+
+\maketitle
+
+% --- ÖZET VE ANAHTAR KELİMELER ---
+\begin{abstract}
+Bu çalışmada, hareket kabiliyeti kısıtlı hastaların hastane birimleri arasında taşınmasını otomatikleştirmeye yönelik MediNav sistemi ROS Noetic ve Gazebo 11 üzerinde geliştirilmiştir. Sistem; parametrik bir betikle üretilen H tipi \(35\times25\)~m'lik bir hastane katı, TurtleBot3 Waffle tabanına eklenen hasta taşıma platformlu iki robot, Gazebo dünya geometrisinden birebir üretilen doluluk haritası, robot başına AMCL ile konumlama ve move\_base (NavFn + DWA) ile otonom navigasyondan oluşmaktadır. Ara raporda tek robot için planlanan kapsam; oda/kapı farkındalıklı rota bölme, hasta konforunu gözeten bölgeye bağlı hız ve ivme sınırları ile robotların birbirinin ayak izini maliyet haritasına işleyen, öncelik ve tahmine dayalı kaçışla çarpışma ve kilitlenmeyi önleyen bir filo koordinatörüyle genişletilmiştir. Ortama, robotlara yol veren yürüyen hemşire ve ziyaretçiler ile robotların park edip görevlerine başladığı bir şarj istasyonu eklenmiştir. Gazebo'da üç kez tekrarlanan 10 birimlik görev turunda (toplam 30 hedef, 562~m) başarı oranı \%100 olmuştur. Ortalama AMCL konum hatası 5.6~cm, hedefte son konum hatası 11.6~cm ve global planlama süresi 22~ms olarak ölçülmüştür. Tur süreleri arasındaki fark 6~s'nin altında kalmıştır. Kaynak kod, kurulum yönergeleri ve tek komutla çalışan launch dosyaları açık kaynak olarak paylaşılmıştır.\footnote{\url{https://github.com/Muhammed122134/medinav}}
+\end{abstract}
+
+\begin{IEEEkeywords}
+ROS Noetic, Gazebo, otonom mobil robot, AMCL, DWA, çoklu robot koordinasyonu, hasta taşıma, hastane lojistiği.
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Giriş}
+Hastanelerde hastaların muayene, görüntüleme ve tedavi birimleri arasında taşınması, çoğunlukla sağlık personeli veya refakatçiler tarafından elle yürütülen, tekrarlı ve zaman alıcı bir iştir. Otonom mobil robotlar (AMR), hastane içi malzeme lojistiğinde personelin hasta bakımına ayırdığı zamanı artırabilecek bir teknoloji olarak öne çıkmaktadır \cite{fragapane2020,baykal2026}. Hastanın kendisinin taşınması ise malzeme taşımaya göre daha katı güvenlik ve konfor gereksinimleri getirmektedir \cite{baltazar2021,shin2025}.
+
+Ara raporda MediNav, tek katlı bir hastane ortamında tek bir otonom taşıma robotunun simülasyonu olarak planlanmıştı. Bu final raporunda ulaşılan sistem ve katkıları şunlardır:
+\begin{enumerate}
+    \item Gazebo dünyasını, hedef noktalarını ve oda/kapı tanımlarını tek kaynaktan üreten parametrik bir hastane ortamı ve bu dünyadan birebir doluluk haritası çıkaran harita üreteci (Bölüm~\ref{sec:harita}).
+    \item TurtleBot3 Waffle tabanına LiDAR görüşünü kapatmayan bir hasta taşıma platformu eklenmiş URDF/Xacro modeli (Bölüm~\ref{sec:urdf}).
+    \item Ortak harita üzerinde namespace ve TF izolasyonuyla çalışan iki robotlu navigasyon mimarisi (Bölüm~\ref{sec:mimari}).
+    \item Kapı ortalama, bölgeye bağlı hız sınırı ve kontrollü yeniden denemeyle hasta konforunu gözeten görev yürütücü (Bölüm~\ref{sec:gorev}).
+    \item Öncelik, histerezisli bekleme, kilitlenme çözümü ve koridorda tahmine dayalı kaçış içeren bir filo koordinatörü (Bölüm~\ref{sec:filo}).
+    \item LiDAR'da görünen, robotlara ve kapılara yol veren kinematik yürüyen insan modelleri (Bölüm~\ref{sec:insan}).
+    \item Gazebo yer gerçeğine karşı ölçüm yapan otomatik bir deney betiğiyle tek robot navigasyonunun nicel değerlendirmesi (Bölüm~\ref{sec:deney}).
+\end{enumerate}
+
+% =====================================================================
+\section{İlgili Çalışmalar}
+\subsection{Hastane Lojistiğinde Otonom Mobil Robotlar}
+Fragapane ve arkadaşları \cite{fragapane2020}, hastane lojistiğindeki AMR uygulamalarını inceleyerek bu robotların personelle iş birliği yaparak hasta bakımına ayrılan zamanı artırabileceği sonucuna varmıştır. Baykal ve arkadaşlarının 2015--2025 dönemini PRISMA protokolüyle tarayan güncel derlemesi \cite{baykal2026}, teknik özerkliği yüksek robotların Hastane Bilgi Sistemleriyle (HBS) derin entegrasyon kuramadığında iş akışından kopuk ``dijital adalar'' olarak kaldığını vurgulamaktadır. MediNav'ın görev arayüzünün (JSON tabanlı \texttt{/fleet/task\_request} konusu) dış sistemlere açık tasarlanması bu bulgudan hareketle yapılmıştır.
+
+\subsection{Otonom Hasta Taşıma}
+Baltazar ve arkadaşları \cite{baltazar2021}, hastane bilgi sisteminden taşıma isteği alan, hastayı yatağından alıp ameliyathaneye götüren bağlantılı sürücüsüz bir tekerlekli sandalye prototipi geliştirmiştir. Shin ve arkadaşlarının 2025 tarihli derlemesi \cite{shin2025}, sağlıkta AMR'leri hasta taşıyan ve insanı takip eden robotlar açısından incelemekte ve hastaneye özgü taşıma robotlarının hâlâ gelişen bir alan olduğunu göstermektedir. Bu çalışmalar fiziksel prototiplere odaklanırken MediNav, aynı problemi çoklu robot koordinasyonu ve tekrarlanabilir simülasyon testleri açısından ele almaktadır.
+
+\subsection{ROS, Gazebo ve Navigasyon Yığını}
+ROS \cite{quigley2009}, düğümler arası yayınla-abone ol, servis ve action haberleşmesi sağlayan modüler bir robot yazılım altyapısıdır. Gazebo \cite{koenig2004} ise fizik motorlu 3B simülasyon ortamı sunar. ROS Navigation Stack, Marder-Eppstein ve arkadaşlarının ofis ortamında uzun süreli otonom navigasyon çalışmasına dayanır \cite{marder2010}. Bu yığında konumlama, KLD örneklemeyle parçacık sayısını uyarlayan Monte Carlo konumlama (AMCL) \cite{dellaert1999,fox2003}, yerel kontrol ise Dinamik Pencere Yaklaşımı (DWA) \cite{fox1997} ile yapılır. ROS 2 tabanlı Navigation2 \cite{macenski2020} davranış ağaçlarıyla bu mimarinin halefidir. ROS Noetic'in destek süresi Mayıs 2025'te sona ermiştir \cite{rosdistro}. Bu nedenle ROS 2'ye geçiş gelecek çalışma olarak ele alınmıştır.
+
+\subsection{Çoklu Robot Koordinasyonu}
+Çoklu robot navigasyonunda temel sorunlar robotlar arası çarpışma ve kilitlenmedir (\textit{deadlock}). Öncelik tabanlı planlama \cite{erdmann1987} robotlara sıra atayarak çakışmaları çözer. MRNAV \cite{senbaslar2023} ise çarpışmasız ve kilitlenmesiz navigasyonu hiyerarşik bir planlama-kontrol yığınıyla ele alır. MediNav, mevcut move\_base yığınını değiştirmeden üzerine yerleşen merkezi ve hafif bir koordinatör kullanmaktadır. Öncelik kuralı, histerezisli bekleme ve yol tahminine dayalı kaçış bu koordinatörde birleştirilmiştir.
+
+\subsection{Hasta Konforu}
+Taşınan insanın konforu, hareketin ivme ve sarsıntı (\textit{jerk}) büyüklüğüyle doğrudan ilişkilidir. De Winkel ve arkadaşları \cite{dewinkel2023}, otomatik araçlarda konforu ivme, sarsıntı ve yönün fonksiyonu olarak modellemiştir. MediNav'da DWA ivme sınırları TurtleBot3 varsayılanlarının altına indirilmiş ve deneylerde yer gerçeğinden ivme ve sarsıntı ölçülmüştür.
+
+\begin{table}[htbp]
+\caption{MediNav ile İlgili Çalışmaların Karşılaştırılması}
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Çalışma} & \textbf{Hasta taşıma} & \textbf{Çoklu robot} & \textbf{Konfor ölçümü} & \textbf{Açık kaynak} \\
+\midrule
+Fragapane vd. \cite{fragapane2020} & -- & -- & -- & -- \\
+Baltazar vd. \cite{baltazar2021} & \checkmark & -- & -- & -- \\
+MRNAV \cite{senbaslar2023} & -- & \checkmark & -- & \checkmark \\
+Navigation2 \cite{macenski2020} & -- & -- & -- & \checkmark \\
+\textbf{MediNav} & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:literatur}
+\end{center}
+\end{table}
+
+% =====================================================================
+\section{Ara Rapordan Finale: Hedefler ve Değişiklikler}
+Ara raporda belirlenen işlevlerin tamamı gerçekleştirilmiş, iki robotlu filo, görev dağıtıcı ve kontrol paneli gibi planda olmayan bileşenler de eklenmiştir. Bazı teknik tercihler uygulama sırasında gerekçeli olarak değiştirilmiştir (Tablo~\ref{tab:degisiklik}).
+
+\begin{table}[htbp]
+\caption{Ara Rapor Planı ile Final Gerçekleştirimin Karşılaştırılması}
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{p{2.0cm}p{2.3cm}p{3.6cm}}
+\toprule
+\textbf{Konu} & \textbf{Ara rapor} & \textbf{Final (gerekçe)} \\
+\midrule
+Ortam & AWS Hospital World & Betikle üretilen H tipi kat (AWS deposu arşivlenmiş, Noetic uyumu belirsiz) \\
+Robot & Tekerlekli sandalye modeli & Waffle + taşıma platformu (doğrulanmış sürüş ve sensör eklentileri) \\
+Haritalama & Gmapping / Cartographer & Dünya geometrisinden birebir harita (gürültüsüz, tekrarlanabilir) \\
+Global planlayıcı & A* & NavFn (Dijkstra tabanlı) \\
+Hız & \(v_{max}=0.5\) m/s & Koridor 0.40, oda/kapı 0.20 m/s \\
+Robot sayısı & 1 (çoklu ileride) & 2, filo koordinatörüyle \\
+Görev & Tek hedef & Sıralı görev, kuyruk, en yakın boştaki robota atama \\
+Dinamik engel & -- & 2 hemşire + 2 ziyaretçi yürür, robotlara yol verir \\
+Başlangıç & Hasta odası & İki yuvalı şarj istasyonu \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:degisiklik}
+\end{center}
+\end{table}
+
+Tablo~\ref{tab:hedefler}'de ara raporun altı temel işlevinin durumu özetlenmiştir.
+
+\begin{table}[htbp]
+\caption{Ara Raporda Tanımlanan İşlevlerin Gerçekleşme Durumu}
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{p{3.6cm}p{4.4cm}}
+\toprule
+\textbf{Ara rapor işlevi} & \textbf{Gerçekleştirim} \\
+\midrule
+Hedef birime otonom ulaşma & 19 adlandırılmış nokta, \texttt{hastane\_gorev.py} ve kontrol paneli \\
+Harita üzerinde konum belirleme & Robot başına AMCL, ortak \texttt{/map} \\
+Güzergâh oluşturma & NavFn global plan, kapı ara noktaları \\
+Engel algılama ve kaçınma & LiDAR \texttt{obstacle\_layer}, DWA, \texttt{fleet\_layer}, yürüyen insanlar \\
+Alternatif rota & Costmap temizleme + 2 yeniden deneme, kaçış noktası \\
+İzlenebilirlik & RViz, \texttt{/fleet/status}, kontrol paneli \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:hedefler}
+\end{center}
+\end{table}
+
+% =====================================================================
+\section{Sistem Mimarisi ve ROS Tasarımı}\label{sec:mimari}
+
+\subsection{Paket ve Dizin Yapısı}
+Proje, \texttt{catkin\_ws/src} hiyerarşisine uygun üç özgün ROS paketinden oluşur (Tablo~\ref{tab:paketler}). Başlangıç noktası olarak S. Keskin'in açık kaynak hastane simülasyonundan \cite{keskin2025} ölçeklendirilmiş TurtleBot3 ve bazı Gazebo modelleri alınmış, orijinal commit geçmişi depoda korunmuştur. TurtleBot3 açıklama, mesaj ve teleop paketleri \cite{turtlebot3} ek kurulum gerektirmemesi için depoya dahil edilmiştir.
+
+\begin{table}[htbp]
+\caption{MediNav ROS Paketleri}
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lp{5.2cm}}
+\toprule
+\textbf{Paket} & \textbf{İçerik} \\
+\midrule
+\texttt{medinav\_gazebo} & Dünya üreteci, \texttt{.world}, hedef/oda/insan rotası tanımları (\texttt{config/}), yürüyen insan düğümü \texttt{human\_walker.py}, \texttt{hospital\_world.launch}, \texttt{spawn\_robot.launch} \\
+\texttt{medinav\_description} & \texttt{medinav\_carrier.urdf.xacro}, \texttt{carrier\_platform.xacro}, RViz model görüntüleme \\
+\texttt{medinav\_navigation} & Harita ve üreteci, AMCL/move\_base/costmap/DWA \texttt{.yaml}, filo koordinatörü, görev betiği, kontrol paneli, ortak Python modülü \texttt{fleet.py} \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:paketler}
+\end{center}
+\end{table}
+
+\subsection{Katmanlı Mimari}
+Sistem beş katmandan oluşur (Şekil~\ref{fig:mimari}). Görev katmanı hedefleri \texttt{hospital\_locations.yaml} dosyasından okur. Filo katmanı robotlar arası güvenliği yönetir. Navigasyon katmanında her robotun kendi AMCL ve move\_base örneği çalışır. Robot ve ortam katmanları ise Gazebo'da simüle edilir.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=0.85cm, inner sep=3pt},
+  lay/.style={draw=gray!60, dashed, rounded corners=4pt, inner sep=5pt},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  node distance=0.35cm and 0.5cm]
+ % Görev katmanı
+ \node[box, fill=blue!8, minimum width=3.4cm] (panel) {Kontrol paneli\\\texttt{kontrol\_paneli.py}};
+ \node[box, fill=blue!8, minimum width=3.4cm, right=of panel] (gorev) {Görev betiği\\\texttt{hastane\_gorev.py}};
+ \node[box, fill=blue!8, minimum width=3.4cm, right=of gorev] (yaml) {Hedef ve oda tanımları\\\texttt{hospital\_locations.yaml}};
+ % Filo
+ \node[box, fill=orange!12, minimum width=11.5cm, below=0.75cm of gorev] (filo) {\textbf{Filo koordinatörü} \texttt{fleet\_coordinator.py}: öncelik, yavaşla/bekle, kilitlenme çözümü, tahmine dayalı kaçış,\\ görev kuyruğu ve dağıtıcı, bölgeye bağlı hız sınırı, diğer robotun ayak izini costmap'e işleme (\texttt{fleet\_layer})};
+ % Navigasyon
+ \node[box, fill=green!10, minimum width=5.4cm, below left=0.75cm and -3.3cm of filo] (nav1) {\textbf{robot1}: RobotAgent $\to$ move\_base\\ AMCL $\cdot$ NavFn $\cdot$ DWA $\cdot$ costmap};
+ \node[box, fill=green!10, minimum width=5.4cm, below right=0.75cm and -3.3cm of filo] (nav2) {\textbf{robot2}: RobotAgent $\to$ move\_base\\ AMCL $\cdot$ NavFn $\cdot$ DWA $\cdot$ costmap};
+ \node[box, fill=gray!12, minimum width=2.6cm, below=0.95cm of filo] (map) {\texttt{map\_server}\\ ortak \texttt{/map}};
+ % Robot ve ortam
+ \node[box, fill=purple!8, minimum width=11.5cm, below=1.7cm of map] (gz) {\textbf{Gazebo 11}: H tipi hastane katı (\texttt{hospital\_medinav.world}) + 2 $\times$ TurtleBot3 Waffle ve taşıma platformu\\ \texttt{diff\_drive} $\cdot$ 360\textdegree{} LDS LiDAR $\cdot$ IMU $\cdot$ \texttt{robot\_state\_publisher} (\texttt{tf\_prefix})};
+ \draw[arr] (panel) -- node[left, font=\scriptsize]{\texttt{/fleet/task\_request}} (panel|-filo.north);
+ \draw[arr] (gorev) -- (filo);
+ \draw[arr, dashed] (yaml) -- (yaml|-filo.north);
+ \draw[arr] (filo.south-|nav1) -- node[left, font=\scriptsize, align=right]{hold / yield\\hız sınırı} (nav1);
+ \draw[arr] (filo.south-|nav2) -- node[right, font=\scriptsize, align=left]{hold / yield\\hız sınırı} (nav2);
+ \draw[arr] (map) -- (nav1);
+ \draw[arr] (map) -- (nav2);
+ \draw[arr] (nav1.south) -- node[left, font=\scriptsize]{\texttt{/robot1/cmd\_vel}} (nav1.south|-gz.north);
+ \draw[arr] (nav2.south) -- node[right, font=\scriptsize]{\texttt{/robot2/cmd\_vel}} (nav2.south|-gz.north);
+ \draw[arr, blue!60!black] ([xshift=6mm]gz.north) -- node[right, font=\scriptsize, align=left]{\texttt{/scan}, \texttt{/odom}, \texttt{/tf}} ([xshift=6mm]gz.north|-map.south);
+ % katman etiketleri
+ \begin{scope}[on background layer]
+  \node[lay, fit=(panel)(gorev)(yaml), label={[font=\scriptsize\bfseries, gray]left:Görev}] {};
+  \node[lay, fit=(filo), label={[font=\scriptsize\bfseries, gray]left:Filo}] {};
+  \node[lay, fit=(nav1)(nav2)(map), label={[font=\scriptsize\bfseries, gray]left:Navigasyon}] {};
+  \node[lay, fit=(gz), label={[font=\scriptsize\bfseries, gray]left:Simülasyon}] {};
+ \end{scope}
+\end{tikzpicture}}
+\caption{MediNav katmanlı sistem mimarisi. Her robot kendi namespace'inde AMCL ve move\_base çalıştırır. Ortak olan yalnızca \texttt{/map} ve \texttt{map} çerçevesidir.}
+\label{fig:mimari}
+\end{figure*}
+
+\subsection{Düğümler, Konular, Servisler ve Action'lar}
+Tablo~\ref{tab:konular}'da sistemin özgün haberleşme arayüzü verilmiştir. Filo mesajları \texttt{std\_msgs/String} içinde JSON olarak taşınır. Bu sayede mesaj paketi derlemeden dış sistemlerle (ör. HBS) bütünleşme kolaylaşır. Robot başına \texttt{move\_base} action'ı, \texttt{clear\_costmaps} ve \texttt{make\_plan} servisleri ile DWA'nın \texttt{dynamic\_reconfigure} sunucusu kullanılır. Çalışan sistemin \texttt{rqt\_graph} çıktısı Şekil~\ref{fig:rqt}'de verilmiştir.
+
+\begin{table}[htbp]
+\caption{MediNav'a Özgü Konular ve Arayüzler (\(r\in\{\)robot1, robot2\(\}\))}
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+\textbf{Ad} & \textbf{Tür} & \textbf{Yön / içerik} \\
+\midrule
+\texttt{/fleet/task\_request} & String & kullanıcı $\to$ koordinatör: ``[r] nokta1 nokta2'' \\
+\texttt{/fleet/task\_events} & String (JSON) & atandı / tamamlandı / başarısız / iptal \\
+\texttt{/fleet/status} & String (JSON) & konum, durum, bölge, hedef (2 Hz) \\
+\texttt{/fleet/speed\_limits} & String (JSON) & panel $\to$ koordinatör: koridor/oda hızı \\
+\texttt{/fleet/cancel} & String & görev iptali \\
+\texttt{/\(r\)/fleet/task} & String (JSON) & RobotAgent $\to$ koordinatör: görev durumu \\
+\texttt{/\(r\)/fleet/hold} & Bool & koordinatör $\to$ robot: dur/devam \\
+\texttt{/\(r\)/fleet/yield} & PoseStamped & çekilme / kaçış noktası \\
+\texttt{/\(r\)/fleet/others} & PointCloud2 & diğer robotun ayak izi (10 Hz) \\
+\texttt{/\(r\)/fleet/clear} & PointCloud2 & \texttt{fleet\_layer} temizleme halkası \\
+\texttt{/\(r\)/move\_base} & Action & MoveBaseAction \\
+\texttt{/\(r\)/move\_base/make\_plan} & Service & GetPlan (ön dönüş, test) \\
+\texttt{/\(r\)/move\_base/clear\_costmaps} & Service & Empty (yeniden deneme) \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:konular}
+\end{center}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{figs/rqt_graph.jpg}
+\caption{Çalışan iki robotlu sistemin \texttt{rqt\_graph} çıktısı. robot1 ve robot2 ad alanlarında AMCL, move\_base ve \texttt{robot\_state\_publisher} düğümleri ayrı çalışır. \texttt{fleet\_coordinator}, \texttt{map\_server}, \texttt{kontrol\_paneli} ve \texttt{gazebo} ortak düğümlerdir.}
+\label{fig:rqt}
+\end{figure*}
+
+\subsection{TF Ağacı ve Çoklu Robot İzolasyonu}
+Her robot \texttt{spawn\_model -robot\_namespace} ile kendi ad alanında oluşturulur. Gazebo eklentileri konu ve çerçeve adlarına önek ekler (\texttt{/robot1/scan}, \texttt{robot1/odom}). \texttt{robot\_state\_publisher} ise URDF çerçevelerine \texttt{tf\_prefix} uygular. Ortak tek çerçeve \texttt{map}'tir (Şekil~\ref{fig:tf}). AMCL \texttt{map}\(\to\)\texttt{robotN/odom}, Gazebo diferansiyel sürüş eklentisi \texttt{robotN/odom}\(\to\)\texttt{robotN/base\_footprint} dönüşümünü yayınlar. YAML dosyalarındaki \texttt{\$(arg robot)} ifadeleri \texttt{subst\_value} ile doldurulduğundan aynı yapılandırma iki robotta da kullanılır.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\scriptsize, every node/.style={draw, rounded corners=1.5pt, fill=gray!6, inner sep=2pt},
+  level distance=0.72cm, sibling distance=3.6cm, edge from parent/.style={draw,-{Stealth[length=1.5mm]}},
+  level 2/.style={sibling distance=3.6cm}]
+\node {\texttt{map}}
+  child {node {\texttt{robot1/odom}}
+    child {node {\texttt{robot1/base\_footprint}}
+      child {node {\texttt{robot1/base\_link}}
+        child {node[align=center] {\texttt{base\_scan}, \texttt{imu\_link}, tekerler,\\ \texttt{carrier\_plate}, \texttt{patient\_seat\_frame}}}}}
+    edge from parent node[draw=none, fill=none, left, font=\tiny] {AMCL}}
+  child {node {\texttt{robot2/odom}}
+    child {node {\texttt{robot2/base\_footprint}}
+      child {node {\texttt{robot2/base\_link}}
+        child {node {\(\cdots\)}}}}
+    edge from parent node[draw=none, fill=none, right, font=\tiny] {AMCL}};
+\end{tikzpicture}
+\caption{İki robotlu TF ağacı. Robotlar yalnızca \texttt{map} çerçevesini paylaşır.}
+\label{fig:tf}
+\end{figure}
+
+\subsection{Robot Modeli (URDF/Xacro)}\label{sec:urdf}
+Robot modeli, standart TurtleBot3 Waffle tanımını (\(b=0.287\)~m teker açıklığı, \(r=0.033\)~m teker yarıçapı, 360 ışınlı 5~Hz LDS LiDAR, 0.12--3.5~m menzil) içe aktarıp \texttt{base\_link}'e sabit eklemle bir taşıma platformu bağlar (Şekil~\ref{fig:robot}). Platform; \(0.50\times0.42\)~m plaka, oturak, sırtlık, kolçaklar ve temsili bir hasta modelinden oluşur. Tasarımda şu kurallar uygulanmıştır:
+\begin{itemize}
+    \item LiDAR tarama düzlemi yerden 0.132~m yüksekliktedir. Platformun tüm çarpışma geometrisi \(z\geq0.20\)~m üzerinde tutulmuş, plakayı taşıyan dikmelere yalnızca görsel geometri verilmiştir. Böylece LiDAR robotun kendi platformunu engel olarak görmez.
+    \item Ağırlık merkezi teker ekseninin arkasında, arka tekerlerin önünde tutularak frenlemede öne devrilme riski azaltılmıştır.
+    \item Oturak merkezine konfor ölçümleri için \texttt{patient\_seat\_frame} referans çerçevesi yerleştirilmiştir.
+    \item Navigasyon ayak izi, gövde ile plakanın birleşimi olan \([-0.30, 0.20]\times[-0.21, 0.21]\)~m dikdörtgenidir.
+\end{itemize}
+Yüklü robotun simülasyonda doğru davranması için sürtünme katsayıları ayarlanmıştır. Stok değerlerle (\(\mu=0.1\)) tekerler patinaj yaptığından teker sürtünmesi \(\mu=1.0\)'a çıkarılmıştır. Sürtünmesiz arka destek tekerleklerinin robotu boşta döndürdüğü gözlenmiş (yaklaşık 7 dakikada 135\textdegree) ve bu sorun \(\mu=0.1\) ile giderilmiştir.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figs/robot_model.jpg}
+\caption{Gazebo'da hasta taşıma platformlu iki TurtleBot3 Waffle robotu (oturak, sırtlık, kolçaklar ve temsili hasta), şarj istasyonundaki yuvalarında.}
+\label{fig:robot}
+\end{figure}
+
+\subsection{Simülasyon Ortamı}
+Ortam, \texttt{build\_hospital\_world.py} betiğinde tanımlı birim listesinden üretilen H tipi \(35\times25\)~m'lik bir hastane katıdır: 3.2~m genişliğinde ana arter koridoru, iki kanat koridoru, 2.0~m genişliğinde kapılar, dört hasta odası, hemşire istasyonu, bekleme salonu, radyoloji (MR/röntgen), acil triyaj, eczane/depo ve fizik tedavi birimleri (Şekil~\ref{fig:harita}). Betik aynı kaynaktan \texttt{.world} dosyasını, 19 adlandırılmış hedef pozu, kapı geometrisiyle birlikte 10 oda tanımını ve yürüyen insanların rotalarını üretir. Zemine çarpışmasız oda adı tabelaları eklenmiştir. Birimlerin içi yatak, banko, MR cihazı, raf ve oturan/duran insan modelleri gibi engellerle döşenmiştir. Batı kanat koridorunun güney çıkmaz ucuna, koridor trafiğini kapatmayan iki yuvalı bir şarj istasyonu yerleştirilmiştir (Şekil~\ref{fig:robot}). Robotlar simülasyona bu yuvalarda kuzeye bakarak başlar ve panelden yuvalara geri gönderilebilir. İstasyonun yalnızca arka ünitesi çarpışma geometrisine sahiptir, zemin plakası ve işaretleri robotların üzerinden geçebileceği şekilde çarpışmasızdır. Gazebo genel görünümü Şekil~\ref{fig:gazebo}'da verilmiştir.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figs/gazebo_genel.jpg}
+\caption{Gazebo'da hastane katının üstten görünümü. Birim adları zemine çarpışmasız tabelalarla yazılmıştır.}
+\label{fig:gazebo}
+\end{figure}
+
+\subsection{Launch Dosyaları ve Parametreler}
+Tüm sistem \texttt{roslaunch medinav\_navigation medinav.launch} komutuyla tek seferde ayağa kalkar. Bu dosya iki alt launch dosyasını birlikte açar. \texttt{hospital\_world.launch}, \texttt{GAZEBO\_MODEL\_PATH} değişkenini otomatik ayarlar ve iki robotu doğurur. \texttt{navigation.launch} ise harita sunucusunu, robot başına AMCL ile move\_base'i, koordinatörü, kontrol panelini ve RViz'i açar. Robot sayısı (\texttt{robot2}), arayüz (\texttt{gui}, \texttt{rviz}, \texttt{panel}), koordinatör (\texttt{coordinator}) ve hız sınırları (\texttt{koridor\_hizi}, \texttt{oda\_hizi}) launch argümanlarıyla seçilir. Kodda sabit dosya yolu yoktur. Yollar \texttt{rospkg} ve \texttt{\$(find ...)} ile çözülür, ayarlar \texttt{.yaml} dosyalarından ve parametre sunucusundan okunur. \texttt{/clock} yayın hızı 1000~Hz'ten 100~Hz'e düşürülerek \texttt{use\_sim\_time} kullanan düğümlerin işlemci yükü azaltılmıştır.
+
+% =====================================================================
+\section{Algoritmalar ve Gerçekleştirim}
+
+\subsection{Diferansiyel Sürüş Kinematiği}
+Robotun \(\mathbf{q}=(x,y,\theta)\) pozu, sol ve sağ teker açısal hızları \(\omega_L,\omega_R\) ile
+\begin{equation}
+v=\frac{r(\omega_R+\omega_L)}{2},\qquad \omega=\frac{r(\omega_R-\omega_L)}{b}
+\end{equation}
+\begin{equation}
+\dot{x}=v\cos\theta,\qquad \dot{y}=v\sin\theta,\qquad \dot{\theta}=\omega
+\end{equation}
+denklemleriyle ilerler. Burada \(r=0.033\)~m ve \(b=0.287\)~m'dir. Sistem holonomik değildir (\(v_y=0\)). Bu nedenle DWA'da \(v_y\) örneklemesi kapatılmıştır.
+
+\subsection{Dünya Geometrisinden Harita Üretimi}\label{sec:harita}
+Ara raporda SLAM (gmapping/Cartographer) ile harita çıkarılması planlanmıştı. Simülasyonda dünya geometrisi tam olarak bilindiğinden, haritayı bu geometriden doğrudan üreten \texttt{build\_map.py} betiği geliştirilmiştir (Algoritma~\ref{alg:harita}). Betik \texttt{.world} dosyasındaki tüm çarpışma geometrilerini (kutu, silindir ve \texttt{models/} altındaki mesh'ler) SDF poz zincirleriyle dünya çerçevesine dönüştürür. Ardından \(0.02\leq z\leq1.50\)~m bandına giren geometrinin üstten izdüşümünü 0.05~m/piksel çözünürlüklü ızgaraya işler. Sonuç \(720\times520\) piksellik (\(36\times26\)~m) \texttt{map\_server} uyumlu bir \texttt{.pgm/.yaml} çiftidir. Hücrelerin \%12.4'ü doludur. Statik olmayan modeller (yürüyen insanlar) haritaya işlenmez. Bunlar çalışma anında LiDAR ile algılanır.
+
+\begin{algorithm}[htbp]
+\caption{Dünya geometrisinden doluluk haritası}
+\label{alg:harita}
+\begin{algorithmic}[1]
+\REQUIRE \texttt{.world} dosyası, çözünürlük \(\rho\), yükseklik bandı \([z_{min}, z_{max}]\)
+\ENSURE Doluluk ızgarası \(M\)
+\STATE \(M \leftarrow\) tümü serbest
+\FOR{her model \(m\) ve her çarpışma geometrisi \(g\in m\)}
+  \STATE \(T \leftarrow T_{model}\cdot T_{link}\cdot T_{collision}\) \COMMENT{SDF poz zinciri}
+  \STATE \(P \leftarrow\) \(g\)'nin köşe/üçgenlerini \(T\) ile dünya çerçevesine taşı
+  \STATE \(P \leftarrow P\) içinden \(z_{min}\leq z\leq z_{max}\) bandını kırp
+  \STATE \(P\)'nin \(xy\) izdüşümünü \(\rho\) çözünürlükle \(M\)'ye \textit{dolu} olarak işle
+\ENDFOR
+\STATE \(M\)'yi \texttt{.pgm} ve \texttt{.yaml} olarak kaydet
+\end{algorithmic}
+\end{algorithm}
+
+Bu yaklaşımın üstünlükleri şunlardır. Harita dünyayla birebir örtüşür ve SLAM'deki gürültü, kayma ve eksik bölgeleri içermez. Dünya değiştiğinde tek komutla yeniden üretilir. Ayrıca AMCL'nin dar bir lazer modeliyle (\(\sigma_{hit}=0.1\)) çalışabilmesini sağlar. Sınırlılığı ise gerçek bir binada geometrinin önceden bilinmemesidir. Fiziksel bir robotta harita SLAM ile çıkarılmalıdır. Bu nedenle \texttt{ros-noetic-slam-gmapping} kurulum listesinde tutulmuştur.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{figs/harita.pdf}
+\caption{Dünya geometrisinden üretilen doluluk haritası, oda sınırları, kapılar, hedef pozlar ve şarj istasyonundaki robot başlangıç yuvaları.}
+\label{fig:harita}
+\end{figure*}
+
+\subsection{AMCL ile Konumlama}
+Her robot için ayrı bir AMCL düğümü, ortak \texttt{/map} üzerinde parçacık filtresiyle \(p(\mathbf{x}_t\mid \mathbf{z}_{1:t},\mathbf{u}_{1:t})\) sonsal dağılımını kestirir \cite{dellaert1999,thrun2005}. Parçacık sayısı KLD örneklemeyle \cite{fox2003} 500--3000 arasında uyarlanır. Ölçüm modeli olarak olabilirlik alanı (\textit{likelihood field}) kullanılır:
+\begin{equation}
+p(z_k\mid\mathbf{x},M)=z_{hit}\,\mathcal{N}(d_k;0,\sigma_{hit}^2)+\frac{z_{rand}}{z_{max}}
+\end{equation}
+Burada \(d_k\), \(k\). ışının uç noktasının en yakın dolu hücreye uzaklığıdır. Harita dünyayla birebir olduğundan \(z_{hit}=0.9\), \(z_{rand}=0.1\), \(\sigma_{hit}=0.1\) seçilmiştir. Hareket modelinde \texttt{diff-corrected} kullanılmıştır. Bu modelde \(\alpha_{1..4}=0.1\) değerleri parçacıkları aşırı dağıtarak yaklaşık 0.2~m sapmaya yol açtığından \(\alpha_{1..4}=0.01\)'e indirilmiştir. Robotlar bilinen pozda doğduğundan başlangıç kovaryansı 0.01 (yaklaşık 0.1~m, 6\textdegree) alınmıştır. Varsayılan 0.5~m belirsizlikle AMCL ilk metrelerde 0.4~m'ye varan hata yapıp robotu kapıda takılmaya götürüyordu. Ayrıca \texttt{sim\_initial\_pose.py} düğümü, navigasyon Gazebo kapatılmadan yeniden açıldığında başlangıç pozunu \texttt{/gazebo/model\_states}'ten alır.
+
+\subsection{Maliyet Haritaları ve Global Planlama}
+Global maliyet haritası \texttt{static}, \texttt{obstacle}, \texttt{fleet} ve \texttt{inflation} katmanlarından oluşur. Yerel harita ise \(4\times4\)~m kayan pencereli, 0.05~m çözünürlüklüdür. Şişirme katmanı, engele \(d\) uzaklıktaki hücreye
+\begin{equation}
+c(d)=252\,e^{-\kappa\,(d-r_{in})},\qquad r_{in}<d\leq r_{inf}
+\end{equation}
+maliyeti verir. Burada \(r_{in}\) ayak izinin iç teğet yarıçapıdır. 2.0~m'lik kapılardan takılmadan geçiş için \(r_{inf}=0.60\)~m ve \(\kappa=4.0\) seçilmiştir. Bu değerlerle kapı ortasında maliyet sıfırdır ve tüm hedeflere yapılan tek robot testinde bütün kapılardan geçilmiştir. Global planlayıcı NavFn, maliyet haritası üzerinde Dijkstra \cite{dijkstra1959} tabanlı bir navigasyon fonksiyonu hesaplayıp gradyanını izleyerek yol üretir. Bilinmeyen hücrelerden geçiş kapatılmıştır. Şekil~\ref{fig:rviz}'de iki robotun maliyet haritaları RViz'de görülmektedir.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figs/rviz_navigasyon.jpg}
+\caption{RViz'de ortak harita üzerinde iki robot. Mor-mavi bantlar robotların yerel maliyet haritasındaki şişirilmiş engelleri, kırmızı noktalar LiDAR ölçümlerini gösterir.}
+\label{fig:rviz}
+\end{figure}
+
+\subsection{Yerel Planlama ve Konfor Odaklı Sınırlar}
+DWA \cite{fox1997}, bir kontrol adımında ulaşılabilen \((v,\omega)\) penceresini
+\begin{equation}
+V_d=\{(v,\omega)\mid |v-v_c|\leq\dot{v}_{max}\Delta t,\ |\omega-\omega_c|\leq\dot{\omega}_{max}\Delta t\}
+\end{equation}
+örnekler (\(10\times20\) örnek, \(\Delta t=0.1\)~s, \(t_{sim}=2.0\)~s). Her yörünge
+\begin{equation}
+J=\alpha\,c_{yol}+\beta\,c_{hedef}+\gamma\,c_{engel}
+\end{equation}
+ile puanlanır (\(\alpha=32\), \(\beta=20\), \(\gamma=0.02\)). Hasta konforu için ivme sınırları TurtleBot3 varsayılanlarının çok altına çekilmiştir (Tablo~\ref{tab:dwa}). Geri vites yalnızca dar kapıda kasaya sıkışan robotun hizalanabilmesi için 0.05~m/s ile sınırlanmıştır. Hasta Odası~1 çıkışında dört zor başlangıç yönünde geri vites olmadan 1 deneme başarısız olurken, \(-0.05\)~m/s ile 4/4 başarı elde edilmiştir. Hız sınırı bölgeye göre dinamik olarak değişir. Koordinatör, robotun bulunduğu bölgeyi (koridor, oda veya kapı çevresi 1.3~m) belirleyip DWA'nın \texttt{max\_vel\_x} değerini \texttt{dynamic\_reconfigure} ile 0.40 veya 0.20~m/s yapar.
+
+\begin{table}[htbp]
+\caption{DWA Sınırları: TurtleBot3 Waffle Varsayılanı ve MediNav}
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+\textbf{Parametre} & \textbf{Waffle} & \textbf{MediNav} \\
+\midrule
+\(v_{max}\) [m/s] & 0.26 & 0.40 koridor / 0.20 oda \\
+\(\omega_{max}\) [rad/s] & 1.82 & 1.2 \\
+\(\dot{v}_{max}\) [m/s\(^2\)] & 2.5 & 0.4 \\
+\(\dot{\omega}_{max}\) [rad/s\(^2\)] & 3.2 & 1.0 \\
+\(v_{min}\) (geri) [m/s] & \(-0.26\) & \(-0.05\) \\
+Hedef toleransı [m / rad] & 0.05 / 0.17 & 0.15 / 0.15 \\
+Kurtarma davranışı & dönme + temizleme & yalnızca temizleme \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:dwa}
+\end{center}
+\end{table}
+
+Kurtarma davranışlarında yerinde 360\textdegree{} dönme (\texttt{rotate\_recovery}) kapatılmıştır. Hasta taşırken bu hareket rahatsız edicidir ve robotu yakındaki duvara ya da diğer robota doğru savurabilir. Bunun yerine önce 3~m, sonra 1~m dışındaki engel katmanı temizlenir. Bu da başarısız olursa kontrol görev katmanına geçer.
+
+\subsection{Görev Yürütücü ve Oda/Kapı Mantığı}\label{sec:gorev}
+\texttt{RobotAgent} sınıfı tek bir robotun sıralı hedeflerini \textsc{Idle}, \textsc{Moving}, \textsc{Waiting}, \textsc{Arrived} ve \textsc{Failed} durumlarından oluşan bir durum makinesiyle yürütür. Üç mekanizma öne çıkar:
+
+\textit{1) Kapı ortalama.} Robot ile hedef farklı bölgelerdeyse \texttt{Hospital.route} görevi ara noktalara böler. Odadan çıkarken robot önce kapının 1~m içinde durup kapıya döner, sonra kapıdan koridor eksenine geçer. Odaya girerken kapı önündeki koridor ekseninde durup ortalanır. Böylece robot kapıya açılı yaklaşıp kasaya takılmaz. Geçiş ara noktalarında (\textsc{Pass}) robot noktaya 0.45~m yaklaşınca durmadan sıradakine geçer.
+
+\textit{2) Ön dönüş.} \texttt{make\_plan} ile alınan yolun ilk metresi robotun yönünden 45\textdegree'den fazla saparsa robot, açısal ivmesi 1.0~rad/s\(^2\) ile sınırlı biçimde yola dönerek hizalanır. Bunun nedeni, yol robotun arkasında kaldığında DWA'nın sağa ve sola dönüşe eşit puan verip robotu yerinde titretmesidir.
+
+\textit{3) Kontrollü yeniden deneme.} Hedef \texttt{ABORTED} olursa costmap'ler temizlenip iki kez daha denenir. Koordinatörün bekletmesi deneme hakkından sayılmaz. Kapı ara noktası başarısız olursa atlanır, görevi yalnızca son hedef bitirir.
+
+\subsection{Filo Koordinatörü}\label{sec:filo}
+LiDAR yerden 13~cm yükseklikte taradığı için diğer robotun gövdesi bu düzlemin altında, taşıma plakası ise üstünde kalır. Robotlar birbirinden yalnızca yaklaşık 11~cm'lik LiDAR başlığını görür. Bu nedenle koordinatör, TF'den aldığı pozlarla diğer robotun gerçek \(0.50\times0.42\)~m ayak izini (0.05~m pay ile) nokta bulutu olarak her robotun global ve yerel costmap'indeki ayrı \texttt{fleet\_layer} katmanına 10~Hz'te işler. Eski izler, 8.05~m yarıçaplı bir temizleme halkasıyla her güncellemede silinir.
+
+Koordinatörün robot çiftleri için uyguladığı güvenlik kuralları Algoritma~\ref{alg:filo}'da özetlenmiştir. Öncelik, karşılaşma başladığında hedefine kalan yolu daha kısa olan robota verilir ve karşılaşma bitene kadar değişmez. Kalan yolların farkı 0.5~m'den azsa öncelik robot1'e verilir. Durma ve devam eşiklerinin farklı olması (1.5 / 2.0~m) histerezis sağlayarak dur-kalk salınımını önler. Kilitlenme çözümünde çekilme noktası, düşük öncelikli robotun kendi geçtiği yolun 1.5--4~m gerisindeki noktalar ile 6~m içindeki adlandırılmış noktalar arasından, öncelikli robota ve onun hedef doğrusuna en uzak olandır.
+
+\begin{algorithm}[htbp]
+\caption{Filo koordinatörü güvenlik döngüsü (10 Hz)}
+\label{alg:filo}
+\begin{algorithmic}[1]
+\FOR{her robot çifti \((a,b)\), aralarındaki mesafe \(d\)}
+  \IF{koridordaysa ve yollar \(T_p=15\)~s içinde karşı karşıya \((\cos\phi<\cos110^\circ)\) \(0.9\)~m'den fazla yaklaşacaksa}
+    \STATE düşük öncelikli robotu, öncelikliğin 10~m'lik gelecek yolundan \(\geq0.9\)~m uzak, duvara \(0.45\)~m paylı en ucuz kaçış noktasına gönder (sağ taraf tercihli)
+  \ENDIF
+  \IF{\(d<2.5\)~m ve ikisi de görevdeyse}
+    \STATE öncelik: hedefe kalan yolu kısa olan
+    \IF{\(d<1.5\)} \STATE düşük öncelikli: \textsc{Wait} (hold)
+    \ELSIF{\(d>2.0\)} \STATE beklemeyi kaldır
+    \ELSE \STATE düşük öncelikli: yavaşla (0.10~m/s)
+    \ENDIF
+    \IF{bekleyen varken öncelikli 15~s'de 0.3~m ilerleyemediyse}
+      \STATE düşük öncelikliyi çekilme noktasına gönder, yine çözülmezse rolleri değiştir
+    \ENDIF
+  \ENDIF
+  \STATE hedef doluysa veya hedefler \(<1\)~m ise uzak robotu hedefe 3~m kala beklet
+\ENDFOR
+\STATE iki robot birden bekletiliyorsa öncelikliyi serbest bırak \COMMENT{karşılıklı bekleme önlemi}
+\end{algorithmic}
+\end{algorithm}
+
+Tahmine dayalı kaçışta iki robotun güncel global yolları üzerinde ikisinin de aynı hızla (koridor hızının 0.875 katı) ilerlediği varsayılır. Yollar 0.25~s adımlarla 15~s ileri simüle edilir. Robotların 0.9~m'den fazla yaklaşacağı ilk anda hareket yönleri arasındaki açı 110\textdegree'yi aşıyorsa durum karşı karşıya geliş olarak değerlendirilir. Bu durumda düşük öncelikli robot, karşılaşmadan önce koridor kenarına çekilir. Bu yaklaşım, 3.2~m'lik koridorda iki robotun burun buruna gelip ikisinin de beklemesiyle oluşacak kilitlenmeyi baştan önler.
+
+Görev dağıtıcı, robot belirtilmeden gelen görevi boştaki robotlardan görevin ilk noktasına en yakın olana atar. Boşta robot yoksa görev kuyrukta bekler. Kontrol paneli (Qt, Şekil~\ref{fig:panel}) robot ve hedef seçimi, iptal, canlı durum ve koridor/oda hız ayarı sunar.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{figs/rviz_panel.jpg}
+\caption{Çalışma anında RViz ve kontrol paneli. robot1 Hemşire İstasyonu'na, robot2 Hasta Odası~1'e giderken panel her robotun bölgesini, hedefini, o anki rota adımını (ör. ``Hasta Odası~1 kapısı (ortalanma)'') ve geçerli hız sınırını gösterir. RViz'de iki robotun ayak izleri, şişirilmiş engeller ve planlanan yollar görülmektedir.}
+\label{fig:panel}
+\end{figure*}
+
+\subsection{Yürüyen İnsanlar}\label{sec:insan}
+Hastane koridorları boş değildir. Robotların hareketli insanlar arasında da güvenli çalıştığını göstermek için ortama iki hemşire ve iki ziyaretçi eklenmiştir. Hemşireler hemşire istasyonu ile hasta odaları ve acil triyaj arasında, ziyaretçiler ise bekleme salonu ile radyoloji ve fizik tedavi arasında git-gel yapar (0.40--0.50~m/s). Rotalar bilinçli olarak robotların koridor ekseni ve kapı ortalama hatlarını kesecek şekilde seçilmiştir (Şekil~\ref{fig:insan}).
+
+Gazebo~11'in yürüyen insan modeli (\texttt{<actor>}) çarpışma geometrisine sahip olmadığından robotların LiDAR'ında görünmez. Bu nedenle insanlar, silindir çarpışma geometrili kinematik modeller olarak tanımlanmıştır. \texttt{human\_walker.py} düğümü bu modellerin pozunu 20~Hz'te \texttt{/gazebo/set\_model\_state} ile günceller. Böylece insanlar LiDAR'da görünür ve move\_base'in \texttt{obstacle\_layer} katmanında engel olarak işlenir. Haritada yer almazlar.
+
+İnsanlar robotlara yol verecek kurallarla yürür. Bir insan, önündeki 0.75~m yarı genişlikli yürüme şeridinde 1.1~m içinde bir robot ya da 0.9~m içinde başka bir insan varsa durur. Yandan veya arkadan 0.8~m içine yaklaşan bir robot için de durur. Rotası üzerindeki bir kapının 1.5~m yakınında robot varsa kapıya 2.6~m kala kendi şeridinde bekler, robotun koridor eksenine girmez. Yolu 20~s boyunca açılmazsa geri döner. Bu kurallar, robotun insan tarafından itilmesini ve dar kapılarda insan-robot kilitlenmesini önler.
+
+Bilinen bir sınırlılık şudur: robotun global maliyet haritası bir insanı, insan LiDAR menzilinden (3.5~m) çıktıktan sonra da son görüldüğü yerde engel olarak tutabilir. Robot o bölgeye 3.5~m yaklaşınca iz kendiliğinden silinir. Hedef bu yüzden iptal olursa görev katmanı maliyet haritasını temizleyip yeniden dener.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figs/insan_rotalari.jpg}
+\caption{Yürüyen hemşire ve ziyaretçilerin rotaları (renkli), robotların tipik hattı (gri) ve insan rotalarının robot hattını kestiği noktalar (kırmızı halkalar).}
+\label{fig:insan}
+\end{figure}
+
+\subsection{Karşılaşılan Teknik Darboğazlar ve Çözümleri}
+Geliştirme sürecinde karşılaşılan başlıca sorunlar, kök nedenleri ve çözümleri Tablo~\ref{tab:darbogaz}'de özetlenmiştir. Her çözüm, ilgili yapılandırma dosyasında gerekçesiyle belgelenmiştir.
+
+\begin{table*}[htbp]
+\caption{Karşılaşılan Teknik Darboğazlar, Kök Nedenleri ve Çözümleri}
+\begin{center}
+\begin{tabular}{p{3.2cm}p{5.6cm}p{6.8cm}}
+\toprule
+\textbf{Sorun} & \textbf{Kök neden} & \textbf{Çözüm ve sonuç} \\
+\midrule
+Robot dar kapıda takılıyor & Açılı yaklaşım, geniş şişirme, geri vites yok & Kapı ortalama ara noktaları, \(r_{inf}=0.60\), \(\kappa=4.0\), \(v_{min}=-0.05\) m/s. Hasta Odası 1 çıkışında 3/4 \(\to\) 4/4 \\
+AMCL yaklaşık 0.2 m sapma & \texttt{diff-corrected} modelde fazla büyük \(\alpha\) & \(\alpha_{1..4}: 0.1\to0.01\), dar lazer modeli \\
+İlk metrelerde 0.4 m konum hatası & Varsayılan 0.5 m başlangıç belirsizliği & Başlangıç kovaryansı 0.01, Gazebo'dan otomatik başlangıç pozu \\
+Yüklü robot patinaj yapıyor & Stok teker sürtünmesi \(\mu=0.1\) & Teker \(\mu=1.0\) \\
+Robot boşta kendi etrafında dönüyor & Sürtünmesiz arka destek kutuları & Arka destek \(\mu=0.1\). Ölçülen kayma (7 dakikada 135\textdegree) giderildi \\
+Robotlar birbirini çarpışacak kadar geç görüyor & LiDAR düzlemi gövde ile plaka arasında & Gerçek ayak izinin \texttt{fleet\_layer}'a 10 Hz işlenmesi \\
+Robot yerinde titriyor & Yol arkada kalınca DWA'da simetrik puan & Ön dönüş (\(>45^\circ\) sapmada yola dönme) \\
+Koridorda karşılıklı kilitlenme & İki robotun birbirini beklemesi & Sabit öncelik, histerezis, karşılıklı bekleme önlemi, tahmine dayalı kaçış \\
+Koordinatörde yüksek işlemci kullanımı & Üç ayrı TF dinleyicisi (\%24 CPU) & Tek paylaşılan \texttt{tf2\_ros.Buffer}, \texttt{/clock} 100 Hz \\
+Görev betiğinde anında zaman aşımı & \texttt{/clock} gelmeden \(t=0\) okunması & \texttt{wait\_for\_clock()} \\
+Yürüyen insanlar LiDAR'da görünmüyor & Gazebo \texttt{<actor>} modellerinin çarpışma geometrisi yok & Silindir çarpışmalı kinematik modeller, \texttt{set\_model\_state} ile 20 Hz poz güncelleme \\
+Yürüyen insanlar haritada kalıcı engel & Harita üreteci tüm modelleri işliyordu & \texttt{build\_map.py} statik olmayan modelleri atlar \\
+İnsan robotu itiyor ya da kapıyı tıkıyor & Kinematik model fiziksel olarak durmaz & Şeritte durma, yaklaşan robota ve kapıdaki robota yol verme, 20 s sonra geri dönme \\
+Ön dönüşte \texttt{make\_plan} hata kaydı & move\_base aktif hedefteyken plan servisi yanıt vermez & Aktif hedef varken ön dönüş atlanır \\
+\bottomrule
+\end{tabular}
+\label{tab:darbogaz}
+\end{center}
+\end{table*}
+
+% =====================================================================
+\section{Deneysel Kurulum ve Bulgular}\label{sec:deney}
+
+\subsection{Deney Düzeneği ve Metrikler}
+Testler Ubuntu 20.04, ROS Noetic ve Gazebo 11 üzerinde \texttt{benchmark.py} betiğiyle otomatik olarak koşturulmuştur. İki robot aynı URDF modelini, aynı AMCL, costmap ve DWA yapılandırmasını kullandığından birbirinin özdeşidir. Bu nedenle nicel değerlendirme tek robotla (\texttt{robot2:=false}) yapılmıştır ve sonuçlar her iki robot için de geçerlidir. Böylece navigasyon başarımı diğer robotun etkisinden bağımsız olarak ölçülmüştür. Ölçümler şarj istasyonu ve yürüyen insanlar eklenmeden önce yapılmıştır. Bu nedenle başlangıç noktası Hasta Odası~1'dir ve ortamda hareketli engel yoktur. Güncel sürümde aynı test \texttt{humans:=false} ile tekrarlanabilir. Betik her denemeden önce robotları \texttt{/gazebo/set\_model\_state} ile başlangıç pozlarına taşır, AMCL'yi bu poza ayarlar ve costmap'leri temizler. Ölçüm sırasında her robot için 20~Hz'te Gazebo yer gerçeği \(\mathbf{x}^{gt}\) (\texttt{/gazebo/get\_model\_state}) ve AMCL tahmini \(\hat{\mathbf{x}}\) (\texttt{map}\(\to\)\texttt{robotN/base\_footprint}) kaydedilir. Kullanılan metrikler:
+\begin{itemize}
+\item \textbf{Başarı oranı}: hedefe toleransla ulaşılan bacak sayısının toplam bacak sayısına oranı.
+\item \textbf{Yol uzama oranı}: \(\lambda = L / L_{plan}\). Burada \(L\), yer gerçeğinden integrallenen alınan yol, \(L_{plan}\) ise NavFn'in başlangıçta hedefe doğrudan çizdiği yolun uzunluğudur.
+\item \textbf{AMCL hatası}: \(e_t=\lVert \hat{\mathbf{p}}_t-\mathbf{p}^{gt}_t\rVert\) için ortalama, en büyük ve RMS değer.
+\item \textbf{Son konum hatası}: hedef poz ile yer gerçeği arasındaki son mesafe.
+\item \textbf{Konfor}: ileri hızdan (0.25~s kayan ortalama) türetilen ivme \(a\) ve sarsıntı \(j=\dot{a}\) için en büyük ve RMS değer.
+\item \textbf{Planlama süresi}: NavFn \texttt{make\_plan} servis çağrısının duvar saati süresi.
+\end{itemize}
+
+\subsection{Tek Robot Birim Turu}
+robot1, Hasta Odası~1'deki başlangıç noktasından Hasta Odası~3 \(\to\) Radyoloji \(\to\) Acil Triyaj \(\to\) Eczane \(\to\) Bekleme Salonu \(\to\) Hemşire İstasyonu \(\to\) Hasta Odası~4 \(\to\) Fizik Tedavi \(\to\) Hasta Odası~2 \(\to\) Başlangıç sırasıyla 10 birimi dolaşmıştır. Bir tur 187.4~m uzunluğundadır. Tur 3 kez tekrarlanmış, toplam 30 bacak ölçülmüştür (Tablo~\ref{tab:tek}, Şekil~\ref{fig:yorunge} ve \ref{fig:bacak}).
+
+30 bacağın tamamı başarıyla tamamlanmıştır. Hiçbir bacakta move\_base hedefi iptal etmemiş ve yeniden deneme gerekmemiştir. Sonuçlar yüksek tekrarlanabilirlik göstermektedir. Üç turun süreleri 808.0, 810.9 ve 813.9~s olmuş, aynı hedefe ait bacak sürelerinin standart sapması en fazla 2.7~s kalmıştır. Alınan yol, NavFn'in doğrudan çizdiği yoldan ortalama \%12 uzundur (\(\lambda=1.12\)). Bu fark, robotun odalara girip çıkarken kapı ortalama ara noktalarından geçmesinden kaynaklanır.
+
+AMCL'nin ortalama konum hatası 5.6~cm, tüm testlerdeki en büyük hata 14.5~cm, ortalama yön hatası ise 0.6\textdegree'dir. Hata koridorda (5.2~cm), kapı bölgelerinde (5.4~cm) ve odalarda (6.0~cm) birbirine yakındır. Bu durum, dünyadan üretilen haritanın her bölgede geometriyle örtüştüğünü göstermektedir.
+
+Hedefte son konum hatasının ortalaması 11.6~cm'dir. Ancak 30 bacağın 8'inde bu hata 15~cm'lik hedef toleransını aşmıştır (en fazla 23.1~cm, Hemşire İstasyonu). Bunun nedeni, move\_base'in toleransı AMCL tahminine göre denetlemesidir. Robotun kendi tahminine göre hedefe uzaklığı her bacakta toleransın içindedir (en fazla 15.1~cm). Yer gerçeğine göre ölçülen fark ise AMCL hatasının bu toleransa eklenmesinden doğar. Aynı hedefte üç turda benzer hata görülmesi (ör. Hemşire İstasyonu \(21.5\pm1.4\)~cm) hatanın rastgele değil, robotun o hedefe yaklaşma yönüne bağlı sistematik bir sapma olduğunu düşündürmektedir.
+
+Global planlama süresi ortalama 22.3~ms, en fazla 49.8~ms'dir. En kötü durumda bile bu süre, planlayıcının 1~Hz çalışma periyodunun yirmide birinin altında kalmaktadır.
+
+\begin{table}[htbp]
+\caption{Tek Robot Birim Turu Sonuçları (30 bacak, ortalama \(\pm\) std.)}
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+\textbf{Metrik} & \textbf{Değer} \\
+\midrule
+Başarı oranı & 30/30 (\%100) \\
+Bacak süresi [s] & \(81.1 \pm 23.1\) \\
+Alınan yol [m] & \(18.7 \pm 6.9\) \\
+Yol uzama oranı \(\lambda\) & \(1.12 \pm 0.09\) \\
+Son konum hatası [cm] & \(11.6 \pm 5.4\) (en fazla 23.1) \\
+Son yön hatası [\textdegree] & \(7.0 \pm 1.4\) \\
+AMCL ortalama / en büyük hata [cm] & 5.6 / 14.5 \\
+AMCL RMS hata [cm] & 6.0 \\
+AMCL ortalama yön hatası [\textdegree] & 0.6 \\
+Ortalama / en yüksek hız [m/s] & 0.23 / 0.40 \\
+Planlama süresi [ms] & \(22.3 \pm 9.8\) (en fazla 49.8) \\
+\bottomrule
+\end{tabular}
+\label{tab:tek}
+\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figs/sonuc_yorunge.pdf}
+\caption{Tek robot birim turu (tur 1): (a) hızla renklendirilmiş yer gerçeği yörüngesi, turuncu noktalar hedefler. (b) Zamana göre AMCL konum hatası.}
+\label{fig:yorunge}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figs/sonuc_bacak.pdf}
+\caption{Hedef bazında (a) varış süresi ve (b) hedefte konum hatası ile AMCL hatası (3 turun ortalaması ve standart sapması).}
+\label{fig:bacak}
+\end{figure}
+
+\subsection{Konfor Analizi}
+Tablo~\ref{tab:konfor}'de yer gerçeğinden ölçülen ivme ve sarsıntı değerleri, DWA'da tanımlı 0.4~m/s\(^2\) doğrusal ivme sınırıyla birlikte verilmiştir. Bölgeye bağlı hız sınırı doğru uygulanmıştır. Hızın \%99'luk dilimi odalarda 0.200~m/s, koridorda 0.399~m/s'dir. Robot, sürenin \%41.8'ini koridorda, \%31.7'sini kapı bölgelerinde, \%26.5'ini odalarda geçirmiştir. Yani zamanın yaklaşık \%58'inde düşük hız sınırı geçerlidir. Ortalama hızın (0.23~m/s) koridor sınırının altında kalmasının nedeni budur.
+
+RMS ivme 0.08~m/s\(^2\) ile düşüktür. İvme örneklerin \%99.7'sinde \(\pm0.4\)~m/s\(^2\) sınırı içinde kalmıştır. Her bacakta görülen 0.59--0.66~m/s\(^2\)'lik en büyük değerlerin tamamı yavaşlamadır ve kapı ya da oda bölgesine girişte oluşmaktadır (Şekil~\ref{fig:hiz}). Koordinatör robot kapı bölgesine girdiği anda hız sınırını 0.40'tan 0.20~m/s'ye indirmektedir. Bu değişiklik DWA'nın ivme penceresinden daha hızlı bir yavaşlama gerektirdiğinden sınır kısa süreli olarak aşılmaktadır.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figs/sonuc_hiz.pdf}
+\caption{Hasta Odası~3 \(\to\) Radyoloji bacağında (a) ileri hız ve (b) ivme. Gri alanlar oda, turuncu alanlar kapı bölgesidir. Kapı bölgesine girişte hız sınırının ani düşmesi \(-0.65\)~m/s\(^2\)'lik yavaşlamaya yol açmaktadır.}
+\label{fig:hiz}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{Konfor Metrikleri (Tek Robot Birim Turu)}
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+\textbf{Metrik} & \textbf{Değer} \\
+\midrule
+En büyük ileri ivme [m/s\(^2\)] & \(0.63 \pm 0.02\) \\
+RMS ivme [m/s\(^2\)] & \(0.08 \pm 0.01\) \\
+RMS sarsıntı [m/s\(^3\)] & \(0.38 \pm 0.04\) \\
+\(|a|>0.4\) olan örnek oranı & \%0.32 \\
+Hız \%99'luk dilim (koridor / oda) [m/s] & 0.399 / 0.200 \\
+\bottomrule
+\end{tabular}
+\label{tab:konfor}
+\end{center}
+\end{table}
+
+\subsection{Tartışma}
+Deneyler, ara raporda hedeflenen otonom birimler arası taşımanın tek katlı hastane ortamında güvenilir biçimde gerçekleştiğini göstermektedir. Otuz bacağın tamamı ilk denemede başarıyla tamamlanmıştır. Geliştirme sürecinde en çok sorun çıkaran dar kapı geçişlerinde hiçbir takılma yaşanmamıştır. Bu sonuç, kapı ortalama ara noktalarının ve ayarlanan şişirme parametrelerinin etkili olduğunu göstermektedir. Ayrıca ölçümler iki iyileştirme alanını ortaya koymuştur:
+
+\textit{1) Hedefteki konum hatası.} Son konum hatasının bir kısmı 15~cm toleransı aşmaktadır. Hasta taşıma için 20~cm mertebesindeki bir sapma kabul edilebilir olsa da yatak başı gibi hassas noktalarda hedef toleransı daraltılabilir. Bunun yanında robot hedefe yaklaşırken AMCL güncelleme eşikleri (0.2~m / 0.2~rad) düşürülebilir.
+
+\textit{2) Kapı girişlerindeki yavaşlama.} En büyük ivmenin her bacakta sınırı aşması, hız sınırının bölge sınırında basamak şeklinde değişmesinden kaynaklanmaktadır. Sınır, kapıya olan uzaklığa göre kademeli olarak azaltılırsa (\(v_{max}(d)=\min(0.40,\ 0.20+k\,d)\)) yavaşlama kapı bölgesinden önce başlar ve ivme DWA sınırı içinde kalır. Bu değişikliğin uygulanması ve aynı testle doğrulanması gelecek çalışmalar arasındadır.
+
+
+% =====================================================================
+\section{Ulusal Katma Değer ve Sonuç}
+
+\subsection{Ulusal Robotik Ekosistemine Katkı}
+Hastane lojistiğinde AMR'lerin yaygınlaşmasının önündeki en önemli engellerden biri, robotların hastane iş akışlarıyla bütünleşememesidir \cite{baykal2026}. MediNav bu soruna yazılım tarafından katkı sunmaktadır. Görevler insan tarafından okunabilir birim adlarıyla verilir. Arayüz mesaj derlemesi gerektirmeyen JSON konulardan oluşur. Durum bilgisi sürekli yayınlanır. Bu tasarım, yerli bir hastane bilgi sistemiyle bütünleşmenin önünü açmaktadır. Projede geliştirilen bileşenlerin tümü belirli bir donanıma bağlı değildir: dünya ve harita üreteci, kapı farkındalıklı görev yürütücü, filo koordinatörü ve deney betiği aynı ROS arayüzünü kullanan herhangi bir diferansiyel sürüşlü platforma taşınabilir. Bu yönüyle MediNav, yerli AMR üreticilerinin ve araştırma gruplarının hasta taşıma senaryolarını fiziksel prototip üretmeden önce düşük maliyetle sınamasına imkân veren açık bir test ortamı sunmaktadır. Kodun açık kaynak olması, kurulumun tek komutla yapılabilmesi ve testlerin tekrarlanabilir olması, projenin üniversitelerde robot programlama eğitiminde yeniden kullanılmasına da elverişlidir.
+
+\subsection{Sonuç}
+Ara raporda tek robot için planlanan otonom hasta taşıma simülasyonu, iki robotlu ve filo koordinatörlü bir sisteme genişletilerek tamamlanmıştır. Gazebo'da 562~m'lik toplam yol boyunca yapılan 30 hedefli testte başarı oranı \%100, ortalama AMCL hatası 5.6~cm, hedefte ortalama konum hatası 11.6~cm olmuştur. Tur süreleri arasındaki fark 6~s'nin altında kalarak sistemin tekrarlanabilir olduğunu göstermiştir. Konfor açısından RMS ivme 0.08~m/s\(^2\) ile düşük kalmıştır. Kapı girişlerinde ise hız sınırının ani düşmesi nedeniyle 0.63~m/s\(^2\)'lik kısa süreli yavaşlamalar ölçülmüş ve bunun için kademeli hız sınırı önerilmiştir.
+
+\subsection{Sınırlılıklar ve Gelecek Çalışmalar}
+Sistemin mevcut sınırlılıkları ve planlanan çalışmalar şunlardır:
+\begin{itemize}
+\item \textbf{Kademeli hız sınırı}: Kapıya uzaklığa bağlı hız sınırıyla kapı girişindeki ivme aşımının giderilmesi.
+\item \textbf{Filo testleri}: İki robotlu karşılaşma senaryolarının (karşı karşıya, kesişen, kapı) filo koordinatörü açık ve kapalıyken nicel olarak karşılaştırılması. \texttt{benchmark.py} bu senaryoları içermektedir (\texttt{--senaryo filo}).
+\item \textbf{İnsanlı testler}: Deney betiğinin yürüyen insanlar açıkken çalıştırılarak başarı, süre ve konfor metriklerinin hareketli engeller altında ölçülmesi.
+\item \textbf{Batarya modeli}: Şarj istasyonu şu an park ve başlangıç noktasıdır. Batarya seviyesine göre istasyona otomatik dönüş ve görev dağıtımında batarya durumunun dikkate alınması.
+\item \textbf{SLAM}: Fiziksel robotta haritanın gmapping/Cartographer ile çıkarılması ve dünyadan üretilen haritayla karşılaştırılması.
+\item \textbf{Ölçek}: Koordinatörün robot çiftleri üzerinden çalışması ikiden fazla robota genişletilebilir. Asansörlü çok katlı senaryolar ise ek bir harita yönetimi gerektirir.
+\item \textbf{ROS 2}: Destek süresi biten Noetic'ten Navigation2'ye \cite{macenski2020} geçiş.
+\item \textbf{Hasta güvenliği}: Gerçek kullanım için acil durdurma, hasta oturma algılama ve tıbbi cihaz mevzuatına uygunluk ayrıca ele alınmalıdır.
+\end{itemize}
+
+% --- KAYNAKÇA ---
+\begin{thebibliography}{00}
+\bibitem{fragapane2020} G. Fragapane, H.-H. Hvolby, F. Sgarbossa, and J. O. Strandhagen, ``Autonomous mobile robots in hospital logistics,'' in \textit{Advances in Production Management Systems (APMS)}, IFIP AICT, vol. 591, Springer, 2020, pp. 672--679, doi: 10.1007/978-3-030-57993-7\_76.
+\bibitem{baykal2026} M. Baykal, M. N. Çiçek, M. Ak, and K. Tanrıver, ``Clinical logistics robots: Architecture, HIS integration, and operational safety,'' \textit{Journal of Science, Technology and Engineering Research}, no. 1, 2026, doi: 10.53525/jster.1862265.
+\bibitem{baltazar2021} A. R. Baltazar, M. R. Petry, M. F. Silva, and A. P. Moreira, ``Autonomous wheelchair for patient's transportation on healthcare institutions,'' \textit{SN Applied Sciences}, vol. 3, 2021, doi: 10.1007/s42452-021-04304-1.
+\bibitem{shin2025} H. Shin \textit{et al.}, ``A comprehensive review of autonomous mobile robots in healthcare: Implications for patient-transporting human-following robots,'' \textit{Robotics}, vol. 14, no. 12, p. 179, 2025, doi: 10.3390/robotics14120179.
+\bibitem{quigley2009} M. Quigley \textit{et al.}, ``ROS: an open-source Robot Operating System,'' in \textit{ICRA Workshop on Open Source Software}, vol. 3, no. 3.2, p. 5, 2009.
+\bibitem{koenig2004} N. Koenig and A. Howard, ``Design and use paradigms for Gazebo, an open-source multi-robot simulator,'' in \textit{Proc. IEEE/RSJ IROS}, 2004, pp. 2149--2154.
+\bibitem{marder2010} E. Marder-Eppstein, E. Berger, T. Foote, B. Gerkey, and K. Konolige, ``The Office Marathon: Robust navigation in an indoor office environment,'' in \textit{Proc. IEEE ICRA}, 2010, pp. 300--307.
+\bibitem{macenski2020} S. Macenski, F. Martín, R. White, and J. Ginés Clavero, ``The Marathon 2: A navigation system,'' in \textit{Proc. IEEE/RSJ IROS}, 2020.
+\bibitem{fox1997} D. Fox, W. Burgard, and S. Thrun, ``The dynamic window approach to collision avoidance,'' \textit{IEEE Robotics \& Automation Magazine}, vol. 4, no. 1, pp. 23--33, 1997.
+\bibitem{dellaert1999} F. Dellaert, D. Fox, W. Burgard, and S. Thrun, ``Monte Carlo localization for mobile robots,'' in \textit{Proc. IEEE ICRA}, 1999, pp. 1322--1328.
+\bibitem{fox2003} D. Fox, ``Adapting the sample size in particle filters through KLD-sampling,'' \textit{The International Journal of Robotics Research}, vol. 22, no. 12, pp. 985--1003, 2003.
+\bibitem{thrun2005} S. Thrun, W. Burgard, and D. Fox, \textit{Probabilistic Robotics}. Cambridge, MA, USA: MIT Press, 2005.
+\bibitem{dijkstra1959} E. W. Dijkstra, ``A note on two problems in connexion with graphs,'' \textit{Numerische Mathematik}, vol. 1, pp. 269--271, 1959.
+\bibitem{erdmann1987} M. Erdmann and T. Lozano-Pérez, ``On multiple moving objects,'' \textit{Algorithmica}, vol. 2, pp. 477--521, 1987.
+\bibitem{senbaslar2023} B. Şenbaşlar, P. Luiz, W. Hönig, and G. S. Sukhatme, ``MRNAV: Multi-robot aware planning and control stack for collision and deadlock-free navigation in cluttered environments,'' arXiv:2308.13499, 2023.
+\bibitem{dewinkel2023} K. N. de Winkel, T. Irmak, R. Happee, and B. Shyrokau, ``Standards for passenger comfort in automated vehicles: Acceleration and jerk,'' \textit{Applied Ergonomics}, vol. 106, Art. no. 103881, 2023.
+\bibitem{turtlebot3} ROBOTIS, ``TurtleBot3 e-Manual,'' [Online]. Available: \url{https://emanual.robotis.com/docs/en/platform/turtlebot3/}.
+\bibitem{keskin2025} S. Keskin, ``Hospital service robot simulation (human-robot interactions),'' GitHub repository, 2025. [Online]. Available: \url{https://github.com/silakeskin/hospital-service-robot-simulation-_human-robot-interactions}.
+\bibitem{rosdistro} Open Robotics, ``ROS Distributions,'' [Online]. Available: \url{http://wiki.ros.org/Distributions}.
+\end{thebibliography}
+
+\end{document}
