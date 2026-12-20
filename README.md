@@ -101,7 +101,7 @@ Taşıma görevinde "hedefe en kısa sürede varmak" tek ölçüt değildir; tas
 | 5 | AMCL + move_base ile otonom navigasyon | ✅ Tamamlandı |
 | 6 | Görev yöneticisi (sıralı görev, yeniden deneme, görev dağıtıcı) | ✅ Tamamlandı |
 | 7 | İki robotlu filo: namespace izolasyonu, robotlar arası iletişim, çarpışma/kilitlenme önleme | ✅ Tamamlandı |
-| 8 | Konfor metrikleri (ivme/sarsıntı ölçümü) | ⏳ Planlandı |
+| 8 | Konfor metrikleri (ivme/sarsıntı ölçümü) | ✅ Tamamlandı |
 | 9 | Kontrol paneli, zemindeki oda isimleri, kapı ortalama (oda/koridor mantığı), koridorda tahminli kaçış | 🧪 Simülasyonda test ediliyor |
 
 ### 1.5 Çoklu Robot Mimarisi
