@@ -69,7 +69,7 @@ ve hasta konforunu gözeten bir otonom robota devretmenin simülasyon ortamında
 | `medinav_description` | Waffle + taşıma platformu URDF/Xacro modeli (`urdf/medinav_carrier.urdf.xacro`), RViz'de model inceleme |
 | `medinav_navigation` | Ortak hastane haritası (`maps/`), robot başına AMCL + move_base (`launch/robot_navigation.launch`, `config/`), `navigation.launch`, filo koordinatörü `fleet_coordinator.py`, kontrol paneli `kontrol_paneli.py`, görev betiği `hastane_gorev.py`, ortak modül `src/medinav_navigation/fleet.py`, harita üreteci `build_map.py` |
 | `turtlebot3_*` | TurtleBot3 açıklama, mesaj, bringup ve klavye teleop paketleri (depo içinde, ek kurulum gerektirmez) |
-| `models/` | Hastane ve insan modelleri: `Nurse`, `FemaleVisitorSit`, `MalePatientBed`, `BPCart`, `BedsideTable`, `Chair` |
+| `models/` | Hastane ve insan modelleri: `Nurse`, `FemaleVisitorSit`, `MalePatientBed`, `BPCart`, `BedsideTable`, `Chair`, yürüyen siviller `Civilian_1` / `Civilian_2`, şarj istasyonu `ChargingStation` |
 
 ### 1.3 Hasta Konforu Yaklaşımı
 Taşıma görevinde "hedefe en kısa sürede varmak" tek ölçüt değildir; tasarım şu ilkelere dayanır:
@@ -249,8 +249,9 @@ Kullanışlı argümanlar:
 | `with_patient` | `true` | Platform üzerinde temsili hasta modeli |
 | `model` | `waffle` | `carrier:=false` iken `burger` / `waffle` / `waffle_pi` |
 | `robot2` | `true` | `false`: yalnızca robot1 |
-| `robot1_x`, `robot1_y`, `robot1_yaw` | `-13.4`, `8.0`, `0.0` | robot1 başlangıcı (`baslangic`, Hasta Odası 1) |
-| `robot2_x`, `robot2_y`, `robot2_yaw` | `10.6`, `9.0`, `-1.5708` | robot2 başlangıcı (`dogu_kanat_kuzey`) |
+| `robot1_x`, `robot1_y`, `robot1_yaw` | `-11.45`, `-11.4`, `1.5708` | robot1 başlangıcı (`sarj_yuvasi_1`, şarj istasyonu) |
+| `robot2_x`, `robot2_y`, `robot2_yaw` | `-9.75`, `-11.4`, `1.5708` | robot2 başlangıcı (`sarj_yuvasi_2`, şarj istasyonu) |
+| `humans` | `true` | 2 hemşire + 2 sivilin yürümesi (`human_walker.py`); `false`: başlangıç noktalarında dururlar |
 | `gui` | `true` | Gazebo arayüzü (`false` ile daha hafif çalışır) |
 | `rviz` | `false` | `true` ile RViz de açılır |
 
@@ -282,7 +283,9 @@ rosrun medinav_gazebo build_hospital_world.py
 
 ### 5.5 Otonom navigasyon
 Haritayı SLAM ile çıkarmak gerekmez. `maps/hospital.pgm`, Gazebo dünyasındaki tüm çarpışma geometrisinden
-birebir üretilmiştir: duvarlar, bankolar, yataklar, sandalyeler, arabalar ve insan modelleri.
+birebir üretilmiştir: duvarlar, bankolar, yataklar, sandalyeler, arabalar, oturan / duran insan modelleri ve
+şarj istasyonunun arka ünitesi. Yürüyen insanlar statik olmadığı için haritada yoktur; robotlar onları LiDAR
+ile görür ve costmap'te engel olarak kaçınır (bkz. 5.10).
 
 ```bash
 # T1: simülasyon
@@ -319,7 +322,7 @@ hedefin yeri Gazebo'da kolayca bulunur. Mavi tabelalar gidilebilen birimler ve k
 panelde hedef olarak yer almaz.
 
 ### 5.6 Görev betiği: hastane birimleri arasında taşıma
-`hastane_gorev.py`, hedefleri `medinav_gazebo/config/hospital_locations.yaml` dosyasındaki 18 adlandırılmış noktadan
+`hastane_gorev.py`, hedefleri `medinav_gazebo/config/hospital_locations.yaml` dosyasındaki 19 adlandırılmış noktadan
 okur ve seçilen robotun `move_base`'ine (`/robot1/move_base` veya `/robot2/move_base`) sırayla gönderir.
 Robot adı verilmezse `robot1` kullanılır.
 
@@ -337,7 +340,7 @@ rosrun medinav_navigation hastane_gorev.py robot2 3.5 -2.0 1.57
 rosrun medinav_navigation hastane_gorev.py
 ```
 
-Tanımlı noktalar: `baslangic`, `hasta_odasi_1`…`hasta_odasi_4`, `hemsire_istasyonu`, `bekleme_salonu`,
+Tanımlı noktalar: `sarj_yuvasi_1`, `sarj_yuvasi_2`, `hasta_odasi_1`…`hasta_odasi_4`, `hemsire_istasyonu`, `bekleme_salonu`,
 `radyoloji`, `acil_triyaj`, `eczane_depo`, `fizik_tedavi`, `koridor_merkez`, `kavsak_bati`, `kavsak_dogu`,
 `bati_kanat_kuzey`, `bati_kanat_guney`, `dogu_kanat_kuzey`, `dogu_kanat_guney`.
 
@@ -373,6 +376,17 @@ rosrun medinav_gazebo build_hospital_world.py     # dünya + hedef noktaları + 
 rosrun medinav_navigation build_map.py            # maps/hospital.pgm + hospital.yaml
 ```
 
+### 5.10 Yürüyen insanlar ve şarj istasyonu
+- **Şarj istasyonu** (`models/ChargingStation`): batı kanat koridorunun güney çıkmaz ucunda, tüm kapıların
+  ötesinde; koridor trafiğini kapatmaz. İki yuva: `sarj_yuvasi_1` (-11.45, -11.40) robot1, `sarj_yuvasi_2`
+  (-9.75, -11.40) robot2; robotlar kuzeye bakarak park eder ve simülasyon buradan başlar. Yalnızca arka ünite
+  engeldir; zemin plakası ve işaretler collision'sızdır.
+- **Yürüyen insanlar:** 2 hemşire (`Nurse` mesh'i) ve 2 sivil (`Civilian_1`, `Civilian_2`) rotalarında git-gel
+  yapar. Rotalar `build_hospital_world.py` içindeki `HUMANS` listesindedir ve `hospital_locations.yaml` →
+  `humans` altına yazılır. Gazebo `<actor>`'lerinin collision'ı olmadığı ve LDS LiDAR'ı onları göremediği için
+  insanlar kinematik modellerdir; `human_walker.py` pozlarını `/gazebo/set_model_state` ile günceller.
+  İnsanlar önlerindeki robottan 1.1 m, diğer insandan 0.9 m mesafede durur; yol 10 s açılmazsa geri döner.
+
 ---
 
 ## 6. Depo Yapısı
@@ -382,6 +396,7 @@ medinav/
 ├── models/                      # Gazebo modelleri (GAZEBO_MODEL_PATH ile otomatik yüklenir)
 │   ├── BedsideTable/  BPCart/  Chair/
 │   ├── FemaleVisitorSit/  MalePatientBed/  Nurse/
+│   ├── Civilian_1/  Civilian_2/  ChargingStation/
 │   ├── medinav_labels/          # zemindeki oda isim tabelaları (build_hospital_world.py üretir)
 └── src/
     ├── medinav_gazebo/          # dünya, launch, hedef konumları, dünya üreteci

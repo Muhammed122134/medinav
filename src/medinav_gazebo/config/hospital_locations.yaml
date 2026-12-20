@@ -4,13 +4,20 @@
 # center: birimin geometrik merkezi | x/y/yaw: robotun gidecegi hedef poz
 frame_id: map
 locations:
-  baslangic:
-    label: "Baslangic / Sarj Noktasi (Hasta Odasi 1)"
-    name: "Başlangıç / Şarj Noktası"
-    center: [-14.85, 9.50]
-    x: -13.40
-    y: 8.00
-    yaw: 0.0000
+  sarj_yuvasi_1:
+    label: "Baslangic / Sarj Istasyonu - Yuva 1 (robot1)"
+    name: "Şarj İstasyonu - Yuva 1"
+    center: [-10.60, -11.60]
+    x: -11.45
+    y: -11.40
+    yaw: 1.5708
+  sarj_yuvasi_2:
+    label: "Baslangic / Sarj Istasyonu - Yuva 2 (robot2)"
+    name: "Şarj İstasyonu - Yuva 2"
+    center: [-10.60, -11.60]
+    x: -9.75
+    y: -11.40
+    yaw: 1.5708
   hasta_odasi_1:
     label: "Hasta Odasi 1 - Yatak Ucu"
     name: "Hasta Odası 1"
@@ -191,3 +198,67 @@ rooms:
       - center: [12.20, -8.50]
         inside: [13.20, -8.50]
         outside: [10.60, -8.50]
+# humans: yuruyen insanlar (scripts/human_walker.py). waypoints: [x, y, bekleme_s];
+#         noktalar sirayla gezilir, sonda ters yonde geri donulur (git-gel).
+humans:
+  nurse_walk_1:
+    name: "Hemşire 1 (İstasyon - Oda 3 - Oda 1)"
+    model: Nurse
+    speed: 0.45
+    waypoints:
+      - [-1.30, 3.00, 6.0]
+      - [-1.30, 0.90, 0.0]
+      - [-6.50, 0.90, 0.0]
+      - [-6.50, 2.60, 0.0]
+      - [-7.70, 4.00, 0.0]
+      - [-7.70, 6.00, 8.0]
+      - [-7.70, 4.00, 0.0]
+      - [-6.50, 2.60, 0.0]
+      - [-6.50, 0.90, 0.0]
+      - [-9.80, 0.90, 0.0]
+      - [-9.80, 9.50, 0.0]
+      - [-13.20, 9.50, 0.0]
+      - [-14.20, 8.20, 0.0]
+      - [-15.60, 8.20, 8.0]
+  nurse_walk_2:
+    name: "Hemşire 2 (İstasyon - Oda 4 - Acil)"
+    model: Nurse
+    speed: 0.40
+    waypoints:
+      - [1.30, 3.00, 6.0]
+      - [1.30, 0.90, 0.0]
+      - [6.50, 0.90, 0.0]
+      - [6.50, 2.60, 0.0]
+      - [5.30, 4.00, 0.0]
+      - [5.30, 6.00, 8.0]
+      - [5.30, 4.00, 0.0]
+      - [6.50, 2.60, 0.0]
+      - [6.50, 0.90, 0.0]
+      - [9.80, 0.90, 0.0]
+      - [9.80, 6.50, 0.0]
+      - [13.20, 6.50, 0.0]
+      - [14.60, 5.70, 8.0]
+  civilian_walk_1:
+    name: "Ziyaretçi 1 (Bekleme - Radyoloji)"
+    model: Civilian_1
+    speed: 0.50
+    waypoints:
+      - [2.60, -4.60, 10.0]
+      - [1.80, -2.40, 0.0]
+      - [1.80, -0.90, 0.0]
+      - [10.00, -0.90, 0.0]
+      - [11.00, -0.30, 0.0]
+      - [13.30, -0.30, 0.0]
+      - [14.20, -1.60, 8.0]
+  civilian_walk_2:
+    name: "Ziyaretçi 2 (Bekleme - Fizik Tedavi)"
+    model: Civilian_2
+    speed: 0.45
+    waypoints:
+      - [-1.60, -4.40, 10.0]
+      - [-1.60, -2.40, 0.0]
+      - [-1.60, -0.90, 0.0]
+      - [-9.80, -0.90, 0.0]
+      - [-9.80, -6.60, 0.0]
+      - [-13.30, -6.60, 0.0]
+      - [-15.40, -4.60, 8.0]

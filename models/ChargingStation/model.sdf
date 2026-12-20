@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<!-- MediNav baslangic / sarj istasyonu: iki yuvali (robot1, robot2).
+     Model cercevesi (dunyada yaw = 0 ile konur): +y = istasyonun on tarafi (koridor),
+     -y = arka unite (duvara dayali). Yuva merkezleri: x = -0.85 (robot1), +0.85 (robot2),
+     y = +0.20. Robot yuvaya arkasi uniteye donuk (yuz +y) park eder.
+     Collision YALNIZCA arka unitede (z 0..0.9 m): zemin plakasi, cizgiler, kontaklar ve
+     LED'ler yalnizca gorsel; robot plakanin uzerinden gecer, harita (build_map.py)
+     yalnizca arka uniteyi engel olarak gorur. -->
+<sdf version="1.7">
+  <model name="ChargingStation">
+    <static>true</static>
+    <link name="link">
+      <!-- arka unite -->
+      <collision name="unit_col">
+        <pose>0 -0.675 0.45 0 0 0</pose>
+        <geometry><box><size>2.60 0.30 0.90</size></box></geometry>
+      </collision>
+      <visual name="unit"><pose>0 -0.675 0.45 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>2.60 0.30 0.90</size></box></geometry>
+        <material><ambient>0.92 0.93 0.95 1</ambient><diffuse>0.92 0.93 0.95 1</diffuse></material></visual>
+      <visual name="unit_top"><pose>0 -0.675 0.92 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>2.64 0.34 0.04</size></box></geometry>
+        <material><ambient>0.10 0.35 0.70 1</ambient><diffuse>0.10 0.35 0.70 1</diffuse></material></visual>
+      <visual name="screen"><pose>0 -0.522 0.62 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>0.50 0.01 0.30</size></box></geometry>
+        <material><ambient>0.05 0.10 0.20 1</ambient><diffuse>0.05 0.10 0.20 1</diffuse>
+          <emissive>0.05 0.25 0.55 1</emissive></material></visual>
+      <!-- yuva basina: yesil LED seridi + sarj kontaklari -->
+      <visual name="led_1"><pose>-0.85 -0.521 0.80 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>0.60 0.01 0.05</size></box></geometry>
+        <material><ambient>0.10 0.90 0.20 1</ambient><diffuse>0.10 0.90 0.20 1</diffuse>
+          <emissive>0.10 0.90 0.20 1</emissive></material></visual>
+      <visual name="led_2"><pose>0.85 -0.521 0.80 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>0.60 0.01 0.05</size></box></geometry>
+        <material><ambient>0.10 0.90 0.20 1</ambient><diffuse>0.10 0.90 0.20 1</diffuse>
+          <emissive>0.10 0.90 0.20 1</emissive></material></visual>
+      <visual name="contact_1"><pose>-0.85 -0.51 0.12 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>0.24 0.03 0.07</size></box></geometry>
+        <material><ambient>0.75 0.60 0.20 1</ambient><diffuse>0.75 0.60 0.20 1</diffuse></material></visual>
+      <visual name="contact_2"><pose>0.85 -0.51 0.12 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>0.24 0.03 0.07</size></box></geometry>
+        <material><ambient>0.75 0.60 0.20 1</ambient><diffuse>0.75 0.60 0.20 1</diffuse></material></visual>
+      <!-- zemin plakasi + yuva isaretleri (collision yok) -->
+      <visual name="floor_plate"><pose>0 0.3375 0.002 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>2.90 1.725 0.004</size></box></geometry>
+        <material><ambient>0.22 0.24 0.27 1</ambient><diffuse>0.22 0.24 0.27 1</diffuse></material></visual>
+      <visual name="pad_1"><pose>-0.85 0.20 0.0045 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>0.70 0.80 0.001</size></box></geometry>
+        <material><ambient>0.15 0.55 0.25 1</ambient><diffuse>0.15 0.55 0.25 1</diffuse></material></visual>
+      <visual name="pad_2"><pose>0.85 0.20 0.0045 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>0.70 0.80 0.001</size></box></geometry>
+        <material><ambient>0.15 0.55 0.25 1</ambient><diffuse>0.15 0.55 0.25 1</diffuse></material></visual>
+      <visual name="line_mid"><pose>0 0.3375 0.005 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>0.06 1.725 0.002</size></box></geometry>
+        <material><ambient>0.95 0.80 0.10 1</ambient><diffuse>0.95 0.80 0.10 1</diffuse></material></visual>
+      <visual name="line_front"><pose>0 1.17 0.005 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>2.90 0.06 0.002</size></box></geometry>
+        <material><ambient>0.95 0.80 0.10 1</ambient><diffuse>0.95 0.80 0.10 1</diffuse></material></visual>
+      <visual name="line_left"><pose>-1.42 0.3375 0.005 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>0.06 1.725 0.002</size></box></geometry>
+        <material><ambient>0.95 0.80 0.10 1</ambient><diffuse>0.95 0.80 0.10 1</diffuse></material></visual>
+      <visual name="line_right"><pose>1.42 0.3375 0.005 0 0 0</pose><cast_shadows>0</cast_shadows>
+        <geometry><box><size>0.06 1.725 0.002</size></box></geometry>
+        <material><ambient>0.95 0.80 0.10 1</ambient><diffuse>0.95 0.80 0.10 1</diffuse></material></visual>
+    </link>
+  </model>
+</sdf>

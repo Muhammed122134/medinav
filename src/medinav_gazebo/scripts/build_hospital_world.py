@@ -38,6 +38,12 @@ Performans (VM / Gazebo 11):
   * Golge kapali, tek yonlu isik, sadece duz renk malzeme, tum mobilyalar statik.
   * Yeni dis model yok; sadece models/ dizinindeki modeller tekrar kullaniliyor
     (medinav_labels bu script tarafindan uretilir: collision'siz zemin tabelalari).
+  * Baslangic / sarj istasyonu (models/ChargingStation): bati kanat koridorunun guney
+    cikmaz ucu (kapilarin otesi, koridor trafigini kapatmaz), iki yuva: robot1, robot2.
+  * Yuruyen insanlar (HUMANS): 2 hemsire (models/Nurse mesh'i) + 2 sivil
+    (models/Civilian_1, Civilian_2). Statik olmayan, kinematik modeller; pozlarini
+    scripts/human_walker.py gunceller. build_map.py statik olmayan modelleri haritaya
+    islemez; LiDAR ise silindir collision'lari gorur (costmap obstacle_layer).
 """
 import io
 import math
@@ -211,14 +217,29 @@ MODELS = (
     + [('bpcart_depot_1', 'BPCart', 13.00, -5.30, 0.0, 0.0),
        ('bpcart_depot_2', 'BPCart', 13.80, -5.30, 0.0, 0.0),
        ('bpcart_depot_3', 'BPCart', 14.60, -5.30, 0.0, 0.0)]
+    # Baslangic / sarj istasyonu: bati kanat guney cikmaz ucu (arka unite guney duvarina dayali)
+    + [('charging_station', 'ChargingStation', -10.60, -11.60, 0.0, 0.0)]
 )
+
+# ---------------------------------------------------------------------------
+# SARJ ISTASYONU YUVALARI (models/ChargingStation ile ayni olculer):
+#   istasyon merkezi (-10.6, -11.6); yuvalar x = merkez -+ 0.85, y = merkez + 0.2.
+#   Robot yuvada kuzeye (+y, koridora) bakar: kalkista donmeden cikar.
+#   Yuvalar arasi 1.7 m > koordinatorun stop_dist'i (1.5 m): iki robot ayni anda
+#   gorev alinca birbirini 'karsilasma' sanip beklemez. Duvara / arka uniteye mesafe
+#   > inflation_radius (0.6 m): yuva hedefi maliyetsiz.
+# ---------------------------------------------------------------------------
+DOCK_CENTER = (-10.60, -11.60)
+DOCK_BAYS = [(-11.45, -11.40, PI / 2),    # robot1
+             (-9.75, -11.40, PI / 2)]     # robot2
 
 # ---------------------------------------------------------------------------
 # BIRIMLER ve GOREV HEDEFLERI: (anahtar, etiket, merkez(x, y), hedef(x, y, yaw))
 # ---------------------------------------------------------------------------
 UNITS = [
-    ('baslangic',          'Baslangic / Sarj Noktasi (Hasta Odasi 1)',  (-14.85, 9.5),   (-13.4, 8.0, 0.0)),
-    ('hasta_odasi_1',      'Hasta Odasi 1 - Yatak Ucu',                 (-14.85, 9.5),   HO1_G),
+    ('sarj_yuvasi_1',      'Baslangic / Sarj Istasyonu - Yuva 1 (robot1)', DOCK_CENTER,  DOCK_BAYS[0]),
+    ('sarj_yuvasi_2',      'Baslangic / Sarj Istasyonu - Yuva 2 (robot2)', DOCK_CENTER,  DOCK_BAYS[1]),
+    ('hasta_odasi_1',     'Hasta Odasi 1 - Yatak Ucu',                 (-14.85, 9.5),   HO1_G),
     ('hasta_odasi_2',      'Hasta Odasi 2 - Yatak Ucu',                 (-14.85, 3.75),  HO2_G),
     ('hasta_odasi_3',      'Hasta Odasi 3 - Yatak Ucu',                 (-6.5, 5.05),    HO3_G),
     ('hasta_odasi_4',      'Hasta Odasi 4 - Yatak Ucu',                 (6.5, 5.05),     HO4_G),
@@ -239,7 +260,8 @@ UNITS = [
 
 # Kontrol panelinde gorunen Turkce adlar (UNITS anahtarlariyla ayni)
 DISPLAY = {
-    'baslangic': 'Başlangıç / Şarj Noktası',
+    'sarj_yuvasi_1': 'Şarj İstasyonu - Yuva 1',
+    'sarj_yuvasi_2': 'Şarj İstasyonu - Yuva 2',
     'hasta_odasi_1': 'Hasta Odası 1',
     'hasta_odasi_2': 'Hasta Odası 2',
     'hasta_odasi_3': 'Hasta Odası 3',
@@ -288,6 +310,99 @@ def door_points(cx, cy, nx, ny):
     inside = (cx + nx * DOOR_IN, cy + ny * DOOR_IN)
     outside = (WING_C if cx > 0 else -WING_C, cy) if nx != 0 else (cx, 0.0)
     return inside, outside
+
+
+# ---------------------------------------------------------------------------
+# YURUYEN INSANLAR: (model adi, model, gorunen ad, hiz m/s, [(x, y, bekleme_s), ...])
+#   model 'Nurse': models/Nurse mesh'i (gorsel) + silindir collision, dunyaya gomulu
+#   model 'Civilian_N': models/Civilian_N dizini (include)
+#   human_walker.py noktalari sirayla gezer, sonda ters yonde geri doner (git-gel).
+#   Rota kurallari:
+#     * Koridorda robotlarin kullandigi orta eksenden (arter y = 0, kanat |x| = 10.6)
+#       0.8-0.9 m kenarda yurunur (arter: kuzey seridi y = +0.9 hemsire, guney seridi
+#       y = -0.9 sivil; kanatlar: ic duvar tarafi |x| = 9.8). Duvara en az ~0.45 m.
+#     * Odalarda yatak / komodin / sandalye / masa kenarlarina en az ~0.3 m; robotun
+#       gorev hedef noktasinin (UNITS) uzerinde durulmaz.
+#     * Dort rota birbirinden ayri bolgelerde: hemsire 1 bati, hemsire 2 dogu (kuzey
+#       seridi), sivil 1 dogu, sivil 2 bati (guney seridi); kesisen parca yok.
+# ---------------------------------------------------------------------------
+HUMANS = [
+    ('nurse_walk_1', 'Nurse', 'Hemşire 1 (İstasyon - Oda 3 - Oda 1)', 0.45, [
+        (-1.30, 3.00, 6.0),      # hemsire istasyonu, robot hedefinin (0, 3.3) solu
+        (-1.30, 0.90, 0.0),      # ana arter kuzey seridi
+        (-6.50, 0.90, 0.0),      # Hasta Odasi 3 kapisi onu
+        (-6.50, 2.60, 0.0),      # kapinin 1 m icerisi
+        (-7.70, 4.00, 0.0),
+        (-7.70, 6.00, 8.0),      # Oda 3: yatagin bati yani (yatak x [-7.04, -5.96])
+        (-7.70, 4.00, 0.0),
+        (-6.50, 2.60, 0.0),
+        (-6.50, 0.90, 0.0),
+        (-9.80, 0.90, 0.0),      # bati kavsak (kanadin ic duvar tarafi)
+        (-9.80, 9.50, 0.0),      # bati kanat, Hasta Odasi 1 kapisi hizasi
+        (-13.20, 9.50, 0.0),     # kapinin 1 m icerisi
+        (-14.20, 8.20, 0.0),
+        (-15.60, 8.20, 8.0),     # Oda 1: yatagin guney yani (yatak y [8.96, 10.04])
+    ]),
+    ('nurse_walk_2', 'Nurse', 'Hemşire 2 (İstasyon - Oda 4 - Acil)', 0.40, [
+        (1.30, 3.00, 6.0),       # hemsire istasyonu, robot hedefinin sagi
+        (1.30, 0.90, 0.0),
+        (6.50, 0.90, 0.0),       # Hasta Odasi 4 kapisi onu
+        (6.50, 2.60, 0.0),
+        (5.30, 4.00, 0.0),
+        (5.30, 6.00, 8.0),       # Oda 4: yatagin bati yani (yatak x [5.96, 7.04])
+        (5.30, 4.00, 0.0),
+        (6.50, 2.60, 0.0),
+        (6.50, 0.90, 0.0),
+        (9.80, 0.90, 0.0),       # dogu kavsak
+        (9.80, 6.50, 0.0),       # dogu kanat, acil alt kapisi hizasi
+        (13.20, 6.50, 0.0),      # kapinin 1 m icerisi
+        (14.60, 5.70, 8.0),      # Acil: sedye 1'in guneyi (sedye y [6.46, 7.54])
+    ]),
+    ('civilian_walk_1', 'Civilian_1', 'Ziyaretçi 1 (Bekleme - Radyoloji)', 0.50, [
+        (2.60, -4.60, 10.0),     # bekleme salonu, sandalye sirasinin (y -6.0) kuzeyi
+        (1.80, -2.40, 0.0),
+        (1.80, -0.90, 0.0),      # ana arter guney seridi
+        (10.00, -0.90, 0.0),     # dogu kavsak
+        (11.00, -0.30, 0.0),
+        (13.30, -0.30, 0.0),     # radyoloji kapisinin (y [-1, 1]) icerisi
+        (14.20, -1.60, 8.0),     # radyoloji: MR masasi (x >= 15.25) ile konsol (y <= -3.0) arasi
+    ]),
+    ('civilian_walk_2', 'Civilian_2', 'Ziyaretçi 2 (Bekleme - Fizik Tedavi)', 0.45, [
+        (-1.60, -4.40, 10.0),    # bekleme salonu, kayit bankosunun (x <= -2.25) dogusu
+        (-1.60, -2.40, 0.0),
+        (-1.60, -0.90, 0.0),     # ana arter guney seridi
+        (-9.80, -0.90, 0.0),     # bati kavsak
+        (-9.80, -6.60, 0.0),     # bati kanat, fizik tedavi kapisi (y [-8, -6]) hizasi
+        (-13.30, -6.60, 0.0),    # kapinin icerisi
+        (-15.40, -4.60, 8.0),    # fizik tedavi: tedavi masasi (x <= -16.4) ile robot hedefi arasi
+    ]),
+]
+# Nurse.obj ayaklarin altindaki noktaya gore x [-0.10, 0.47], y [-0.24, 0.19]: gorsel bu
+# kadar kaydirilir, boylece model cercevesi = govde merkezi (rota noktasi). Yuz +x.
+NURSE_MESH_OFFSET = (-0.185, 0.025)
+NURSE_RADIUS, NURSE_HEIGHT = 0.28, 1.62
+
+
+def human_start(waypoints):
+    """Ilk rota noktasi ve ikinci noktaya bakan yaw."""
+    (x0, y0, _), (x1, y1, _) = waypoints[0], waypoints[1]
+    return x0, y0, math.atan2(y1 - y0, x1 - x0)
+
+
+def human_xml(name, model, waypoints):
+    x, y, yaw = human_start(waypoints)
+    pose = '<pose>%.4f %.4f 0 0 0 %.4f</pose>' % (x, y, yaw)
+    if model != 'Nurse':
+        return ('<include><uri>model://%s</uri><name>%s</name><static>0</static>%s</include>'
+                % (model, name, pose))
+    return ('<model name="%s"><static>0</static>%s<link name="body">'
+            '<kinematic>1</kinematic><gravity>0</gravity>'
+            '<visual name="visual"><pose>%.3f %.3f 0 0 0 0</pose><cast_shadows>0</cast_shadows>'
+            '<geometry><mesh><uri>model://Nurse/meshes/Nurse.obj</uri></mesh></geometry></visual>'
+            '<collision name="collision"><pose>0 0 %.3f 0 0 0</pose><geometry><cylinder>'
+            '<radius>%.3f</radius><length>%.3f</length></cylinder></geometry></collision>'
+            '</link></model>' % (name, pose, NURSE_MESH_OFFSET[0], NURSE_MESH_OFFSET[1],
+                                 NURSE_HEIGHT / 2, NURSE_RADIUS, NURSE_HEIGHT))
 
 
 # ---------------------------------------------------------------------------
@@ -407,6 +522,10 @@ def build_world():
         world.append(ET.fromstring(
             '<include><uri>model://%s</uri><name>%s</name><static>1</static>'
             '<pose>%.4f %.4f %.4f 0 0 %.4f</pose></include>' % (model, name, x, y, z, yaw)))
+
+    # Yuruyen insanlar (statik degil, kinematik; pozu human_walker.py gunceller)
+    for name, model, label, speed, waypoints in HUMANS:
+        world.append(ET.fromstring(human_xml(name, model, waypoints)))
 
     # Zemin tabelalari (oda isimleri): tek statik model, collision yok
     world.append(ET.fromstring(
@@ -588,6 +707,15 @@ def write_locations(path):
             lines += ['      - center: [%.2f, %.2f]' % (cx, cy),
                       '        inside: [%.2f, %.2f]' % (ix, iy),
                       '        outside: [%.2f, %.2f]' % (ox, oy)]
+    lines += [
+        '# humans: yuruyen insanlar (scripts/human_walker.py). waypoints: [x, y, bekleme_s];',
+        '#         noktalar sirayla gezilir, sonda ters yonde geri donulur (git-gel).',
+        'humans:',
+    ]
+    for name, model, label, speed, waypoints in HUMANS:
+        lines += ['  %s:' % name, '    name: "%s"' % label, '    model: %s' % model,
+                  '    speed: %.2f' % speed, '    waypoints:']
+        lines += ['      - [%.2f, %.2f, %.1f]' % wp for wp in waypoints]
     with io.open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
 
@@ -598,8 +726,8 @@ def main():
     build_world().write(data, xml_declaration=True, encoding='utf-8')
     with open(world_out, 'wb') as f:
         f.write(data.getvalue().replace(b'\r\n', b'\n'))
-    print('Dunya yazildi : %s  (%d duvar parcasi, %d kutu, %d model)'
-          % (world_out, len(wall_segments()), len(BOXES), len(MODELS)))
+    print('Dunya yazildi : %s  (%d duvar parcasi, %d kutu, %d model, %d yuruyen insan)'
+          % (world_out, len(wall_segments()), len(BOXES), len(MODELS), len(HUMANS)))
     if len(sys.argv) <= 1:
         write_locations(LOC_OUT)
         print('Hedefler      : %s  (%d nokta, %d oda)' % (LOC_OUT, len(UNITS), len(ROOMS)))
