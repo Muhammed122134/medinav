@@ -169,12 +169,13 @@ geliyorlarsa karşılaşma erkenden başlar:
 
 | Ad Soyad | Öğrenci No | GitHub | Sorumluluk Alanı |
 |---|---|---|---|
-| _Ad Soyad_ | _No_ | `@kullanici` | Hastane ortamı ve Gazebo dünyası |
-| _Ad Soyad_ | _No_ | `@kullanici` | Robot modeli (URDF/Xacro), taşıma platformu |
-| _Ad Soyad_ | _No_ | `@kullanici` | SLAM ve haritalama |
-| _Ad Soyad_ | _No_ | `@kullanici` | Otonom navigasyon ve görev yönetimi |
+| Keziban Gül Karabaş | 232201028 | `@ggulll` | 
+| Zeynep Eylül Eroğlu | 232201032 | `@eylleroglu` | 
+| Muhammed Yıldız | 232201042 | `@Muhammed122134` | 
+| Yağmur Çekinmez | 232201056 | `@Yagmurcknmz` | 
+| Kadir Can Yılmaz | 232201049 | `@zKadir12` | 
 
-**Danışman:** _Unvan Ad Soyad_
+**Danışman:** Dr. Huzeyfe Muhammed KOCABAŞ
 
 ---
 
@@ -209,8 +210,7 @@ mkdir -p ~/medinav_ws/src
 cd ~/medinav_ws/src
 
 # 2) Depoyu klonla
-git clone https://github.com/<KULLANICI_ADI>/medinav.git
-
+git clone https://github.com/Muhammed122134/medinav.git
 # 3) Derle
 cd ~/medinav_ws
 source /opt/ros/noetic/setup.bash
