@@ -5,12 +5,13 @@
        Baslangic pozlari hospital_world.launch ile ayni olmali. -->
   <arg name="map_file"    default="$(find medinav_navigation)/maps/hospital.yaml"/>
   <arg name="robot2"      default="true" doc="false: yalnizca robot1"/>
-  <arg name="robot1_x"    default="-13.4"/>
-  <arg name="robot1_y"    default="8.0"/>
-  <arg name="robot1_yaw"  default="0.0"/>
-  <arg name="robot2_x"    default="10.6"/>
-  <arg name="robot2_y"    default="9.0"/>
-  <arg name="robot2_yaw"  default="-1.5708"/>
+  <!-- Sarj istasyonu yuvalari (sarj_yuvasi_1 / sarj_yuvasi_2), hospital_world.launch ile ayni -->
+  <arg name="robot1_x"    default="-11.45"/>
+  <arg name="robot1_y"    default="-11.4"/>
+  <arg name="robot1_yaw"  default="1.5708"/>
+  <arg name="robot2_x"    default="-9.75"/>
+  <arg name="robot2_y"    default="-11.4"/>
+  <arg name="robot2_yaw"  default="1.5708"/>
   <arg name="coordinator" default="true" doc="Robotlar arasi koordinasyon + gorev dagitici"/>
   <arg name="sim"         default="true"
        doc="true: AMCL baslangic pozlari Gazebo'daki gercek pozdan alinir (robotN_x/y/yaw yedek)"/>

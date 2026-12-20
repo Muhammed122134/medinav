@@ -269,7 +269,10 @@ class RobotAgent(object):
         alir ve robot yerinde titrer; buyuk aci farkinda dar kapilarda (Hasta Odasi 1)
         donerken kasaya yaklasip salinim nedeniyle iptal olur.
         Yalnizca gerekli aci kadar; interruptible ise hold / iptal gelince durur.
-        Onceki PASS ara noktasinin hedefi hala aktifse donmeden once iptal edilir."""
+        Onceki PASS ara noktasinin hedefi hala aktifse robot zaten yolda ilerliyordur:
+        move_base aktifken make_plan servisi hata verir (ERROR logu), bu yuzden atlanir."""
+        if self._goal_active():
+            return
         try:
             px, py, pyaw = self._pose()
             start = PoseStamped()

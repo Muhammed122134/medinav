@@ -9,18 +9,23 @@
   <arg name="with_patient" default="true"  doc="Platform uzerinde temsili hasta"/>
   <arg name="model"        default="waffle" doc="carrier:=false iken: burger | waffle | waffle_pi"/>
 
-  <!-- Iki robot (namespace: robot1, robot2). Baslangic pozlari
-       config/hospital_locations.yaml icindeki noktalardir:
-         robot1 -> baslangic         (Hasta Odasi 1, bati kanat)
-         robot2 -> dogu_kanat_kuzey  (dogu kanat koridoru)
+  <!-- Iki robot (namespace: robot1, robot2). Baslangic pozlari sarj istasyonunun
+       (bati kanat guney ucu, models/ChargingStation) yuvalaridir;
+       config/hospital_locations.yaml icindeki noktalarla aynidir:
+         robot1 -> sarj_yuvasi_1  (-11.45, -11.40), kuzeye bakar
+         robot2 -> sarj_yuvasi_2  ( -9.75, -11.40), kuzeye bakar
        navigation.launch icindeki AMCL baslangic pozlari bunlarla ayni olmalidir. -->
   <arg name="robot2"     default="true" doc="false: yalnizca robot1"/>
-  <arg name="robot1_x"   default="-13.4"/>
-  <arg name="robot1_y"   default="8.0"/>
-  <arg name="robot1_yaw" default="0.0"/>
-  <arg name="robot2_x"   default="10.6"/>
-  <arg name="robot2_y"   default="9.0"/>
-  <arg name="robot2_yaw" default="-1.5708"/>
+  <arg name="robot1_x"   default="-11.45"/>
+  <arg name="robot1_y"   default="-11.4"/>
+  <arg name="robot1_yaw" default="1.5708"/>
+  <arg name="robot2_x"   default="-9.75"/>
+  <arg name="robot2_y"   default="-11.4"/>
+  <arg name="robot2_yaw" default="1.5708"/>
+
+  <!-- Yuruyen 2 hemsire + 2 sivil (rotalar: hospital_locations.yaml -> humans).
+       false: insanlar dunyada baslangic noktalarinda hareketsiz durur. -->
+  <arg name="humans" default="true" doc="Hemsire ve sivillerin yurumesi (human_walker.py)"/>
 
   <arg name="gui"    default="true"/>
   <arg name="paused" default="false"/>
@@ -67,6 +72,13 @@
     <arg name="with_patient" value="$(arg with_patient)"/>
     <arg name="model"        value="$(arg model)"/>
   </include>
+
+  <!-- Insanlar robotlarin onunde durur ve robotlari itmez: robot isimleri gerekli -->
+  <node if="$(arg humans)" pkg="medinav_gazebo" type="human_walker.py" name="human_walker"
+        output="screen">
+    <rosparam if="$(arg robot2)" param="robots">[robot1, robot2]</rosparam>
+    <rosparam unless="$(arg robot2)" param="robots">[robot1]</rosparam>
+  </node>
 
   <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz"
         args="-d $(find medinav_gazebo)/rviz/medinav_sim.rviz"/>

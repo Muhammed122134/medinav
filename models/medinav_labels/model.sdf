@@ -55,6 +55,9 @@
       <visual name="dogu_kanat"><pose>10.600 4.500 0.004 0 0 1.5708</pose><cast_shadows>0</cast_shadows>
         <geometry><mesh><uri>model://medinav_labels/meshes/dogu_kanat.dae</uri></mesh></geometry>
       </visual>
+      <visual name="sarj"><pose>-10.600 -9.950 0.004 0 0 0.0000</pose><cast_shadows>0</cast_shadows>
+        <geometry><mesh><uri>model://medinav_labels/meshes/sarj.dae</uri></mesh></geometry>
+      </visual>
     </link>
   </model>
 </sdf>

@@ -110,15 +110,27 @@ def collisions(model_elem, model_tf):
     return out
 
 
+def is_static(*elems):
+    """Ilk <static> etiketi bulunan elemana gore (include'unki modelinkinden once gelir).
+    Statik olmayan modeller (yuruyen insanlar) haritaya islenmez: costmap'te LiDAR ile gorulur."""
+    for e in elems:
+        s = e.find('static')
+        if s is not None:
+            return s.text.strip().lower() in ('1', 'true')
+    return False
+
+
 def world_geometry():
     world = ET.parse(WORLD).getroot().find('world')
     geoms = []
     for model in world.findall('model'):
-        geoms += collisions(model, child_pose(model))
+        if is_static(model):
+            geoms += collisions(model, child_pose(model))
     for inc in world.findall('include'):
         sdf = ET.parse(os.path.join(resolve_uri(inc.find('uri').text.strip()), 'model.sdf'))
         model = sdf.getroot().find('model')
-        geoms += collisions(model, child_pose(inc) @ child_pose(model))
+        if is_static(inc, model):
+            geoms += collisions(model, child_pose(inc) @ child_pose(model))
     return geoms
 
 

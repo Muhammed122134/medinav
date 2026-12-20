@@ -43,7 +43,7 @@ BOLGE = {"oda": "oda", "kapi": "kapı", "koridor": "koridor"}
 # Listede gosterim sirasi: once birimler (odalar), sonra koridor noktalari
 BIRIMLER = ["hasta_odasi_1", "hasta_odasi_2", "hasta_odasi_3", "hasta_odasi_4",
             "hemsire_istasyonu", "bekleme_salonu", "radyoloji", "acil_triyaj",
-            "eczane_depo", "fizik_tedavi", "baslangic"]
+            "eczane_depo", "fizik_tedavi", "sarj_yuvasi_1", "sarj_yuvasi_2"]
 
 
 class Panel(QWidget):

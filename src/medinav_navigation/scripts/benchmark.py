@@ -13,7 +13,8 @@ Olculenler (yer gercegi = Gazebo /gazebo/get_model_state, tahmin = TF map -> <r>
 
 Senaryolar:
   tek  : robot1, 10 hastane birimini sirayla dolasir (her bacak ayri olculur).
-         Temiz sonuc icin ikinci robot olmadan acin (robot2:=false).
+         Temiz sonuc icin ikinci robot ve yuruyen insanlar olmadan acin
+         (robot2:=false humans:=false).
   filo : iki robot ayni anda karsilasir. Her deneme oncesi robotlar baslangica tasinir:
            karsi_karsiya : ana koridorda kavsak_bati <-> kavsak_dogu (yer degistirme)
            kesisen       : bati_kanat_kuzey -> dogu_kanat_guney ve dogu_kanat_kuzey -> bati_kanat_guney
@@ -21,7 +22,7 @@ Senaryolar:
 
 Kullanim (once simulasyon ve navigasyon acik olmali):
   # 1) Tek robot
-  roslaunch medinav_gazebo hospital_world.launch robot2:=false gui:=false
+  roslaunch medinav_gazebo hospital_world.launch robot2:=false humans:=false gui:=false
   roslaunch medinav_navigation navigation.launch robot2:=false rviz:=false panel:=false
   rosrun medinav_navigation benchmark.py --senaryo tek --tekrar 3 --etiket tek_v040
 
@@ -61,8 +62,10 @@ FRAME, POINTS = load_locations()
 FOOTPRINT = (-0.30, 0.20, -0.21, 0.21)   # costmap_common.yaml ile ayni (x_min, x_max, y_min, y_max)
 RATE_HZ = 20.0
 
+# robot1'in park / baslangic noktasi (sarj istasyonu yuvasi; eski 'baslangic' noktasi kaldirildi)
+EV = "sarj_yuvasi_1"
 TEK_ROTA = ["hasta_odasi_3", "radyoloji", "acil_triyaj", "eczane_depo", "bekleme_salonu",
-            "hemsire_istasyonu", "hasta_odasi_4", "fizik_tedavi", "hasta_odasi_2", "baslangic"]
+            "hemsire_istasyonu", "hasta_odasi_4", "fizik_tedavi", "hasta_odasi_2", EV]
 
 # ad: {robot: (baslangic_noktasi, hedef_noktasi)}
 FILO = {
@@ -331,8 +334,8 @@ class Bench(object):
     def scenario_tek(self):
         r = "robot1"
         for k in range(self.args.tekrar):
-            self.teleport({r: POINTS["baslangic"]})
-            prev = "baslangic"
+            self.teleport({r: POINTS[EV]})
+            prev = EV
             for name in TEK_ROTA:
                 tag = "tek_t%d_%s-%s" % (k + 1, prev, name)
                 self.run_leg(r, name, tag, {})

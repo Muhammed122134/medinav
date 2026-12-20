@@ -5,7 +5,7 @@ find_package(catkin REQUIRED)
 
 catkin_package()
 
-catkin_install_python(PROGRAMS scripts/build_hospital_world.py
+catkin_install_python(PROGRAMS scripts/build_hospital_world.py scripts/human_walker.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
