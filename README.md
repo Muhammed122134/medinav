@@ -167,13 +167,16 @@ geliyorlarsa karşılaşma erkenden başlar:
 
 ## 2. Ekip Üyeleri ve İş Bölümü
 
-| Ad Soyad | Öğrenci No | GitHub | Sorumluluk Alanı |
-|---|---|---|---|
-| Keziban Gül Karabaş | 232201028 | `@ggulll` | 
-| Zeynep Eylül Eroğlu | 232201032 | `@eylleroglu` | 
-| Muhammed Yıldız | 232201042 | `@Muhammed122134` | 
-| Yağmur Çekinmez | 232201056 | `@Yagmurcknmz` | 
-| Kadir Can Yılmaz | 232201049 | `@zKadir12` | 
+| Ad Soyad | Öğrenci No | GitHub |
+|---|---|---|
+| Keziban Gül Karabaş | 232201028 | `@ggulll` |
+| Zeynep Eylül Eroğlu | 232201032 | `@eylleroglu` |
+| Muhammed Yıldız | 232201042 | `@Muhammed122134` |
+| Yağmur Çekinmez | 232201056 | `@Yagmurcknmz` |
+| Kadir Can Yılmaz | 232201049 | `@zKadir12` |
+
+Projenin tüm aşamaları (hastane ortamı, robot modeli, haritalama, navigasyon, filo koordinatörü,
+deneyler ve raporlama) ekip olarak birlikte çalışılarak gerçekleştirilmiştir.
 
 **Danışman:** Dr. Huzeyfe Muhammed KOCABAŞ
 
@@ -487,7 +490,7 @@ GitHub'da **Compare & pull request** ile PR açın ve en az bir ekip arkadaşın
 
 **Çakışmaları önlemek için kurallar:**
 - İşe başlamadan önce ve PR açmadan önce `git pull origin main` (veya `git rebase main`) ile dalınızı güncelleyin.
-- Herkes kendi sorumluluk alanındaki pakette çalışır (bkz. [Ekip tablosu](#2-ekip-üyeleri-ve-iş-bölümü)).
+- Aynı anda farklı işler yapılırken çakışmayı önlemek için mümkünse ayrı paketlerde çalışın.
   Yeni bir faz için yeni paket açın (örn. `medinav_slam`, `medinav_comfort`).
 - `worlds/hospital_medinav.world`, `config/hospital_locations.yaml` ve `maps/hospital.*` **otomatik üretilir**.
   Bunları elle düzenlemeyin; üretici betikleri değiştirip yeniden üretin (bkz. 5.9).
