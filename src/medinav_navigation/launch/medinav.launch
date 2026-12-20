@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<!-- MediNav: tum sistemi TEK KOMUTLA baslatir.
+       roslaunch medinav_navigation medinav.launch
+     Icerik:
+       1) medinav_gazebo/hospital_world.launch : Gazebo hastane dunyasi, robotlar, yuruyen insanlar
+       2) medinav_navigation/navigation.launch : harita, AMCL, move_base, filo koordinatoru,
+                                                 kontrol paneli, RViz
+     Iki dosya ayri terminallerde de calistirilabilir (README 5.5); bu dosya yalnizca ikisini
+     birlikte acar. Navigasyon dugumleri /clock ve Gazebo model durumlarini bekledigi icin
+     ayrica gecikme gerekmez.
+
+     Ornekler:
+       roslaunch medinav_navigation medinav.launch                     # iki robot + insanlar + RViz + panel
+       roslaunch medinav_navigation medinav.launch robot2:=false       # yalnizca robot1
+       roslaunch medinav_navigation medinav.launch humans:=false gui:=false rviz:=false -->
+<launch>
+  <!-- Simulasyon -->
+  <arg name="robot2"       default="true"  doc="false: yalnizca robot1"/>
+  <arg name="humans"       default="true"  doc="Hemsire ve sivillerin yurumesi"/>
+  <arg name="gui"          default="true"  doc="Gazebo arayuzu"/>
+  <arg name="carrier"      default="true"  doc="Waffle + tasima platformu"/>
+  <arg name="with_patient" default="true"  doc="Platform uzerinde temsili hasta"/>
+
+  <!-- Navigasyon -->
+  <arg name="rviz"         default="true"  doc="RViz"/>
+  <arg name="panel"        default="true"  doc="Kontrol paneli"/>
+  <arg name="coordinator"  default="true"  doc="Filo koordinatoru ve gorev dagitici"/>
+  <arg name="koridor_hizi" default="0.40"  doc="Koridorda en yuksek hiz (m/s)"/>
+  <arg name="oda_hizi"     default="0.20"  doc="Oda ve kapi bolgesinde en yuksek hiz (m/s)"/>
+
+  <include file="$(find medinav_gazebo)/launch/hospital_world.launch">
+    <arg name="robot2"       value="$(arg robot2)"/>
+    <arg name="humans"       value="$(arg humans)"/>
+    <arg name="gui"          value="$(arg gui)"/>
+    <arg name="carrier"      value="$(arg carrier)"/>
+    <arg name="with_patient" value="$(arg with_patient)"/>
+    <arg name="rviz"         value="false"/>
+  </include>
+
+  <include file="$(find medinav_navigation)/launch/navigation.launch">
+    <arg name="robot2"       value="$(arg robot2)"/>
+    <arg name="rviz"         value="$(arg rviz)"/>
+    <arg name="panel"        value="$(arg panel)"/>
+    <arg name="coordinator"  value="$(arg coordinator)"/>
+    <arg name="koridor_hizi" value="$(arg koridor_hizi)"/>
+    <arg name="oda_hizi"     value="$(arg oda_hizi)"/>
+  </include>
+</launch>

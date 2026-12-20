@@ -67,7 +67,7 @@ ve hasta konforunu gözeten bir otonom robota devretmenin simülasyon ortamında
 |---|---|
 | `medinav_gazebo` | Hastane dünyası (`worlds/`), birim/hedef konumları (`config/hospital_locations.yaml`), dünya üreteci (`scripts/build_hospital_world.py`), ana başlatma dosyası (`launch/hospital_world.launch`), namespace'li robot doğurma (`launch/spawn_robot.launch`) |
 | `medinav_description` | Waffle + taşıma platformu URDF/Xacro modeli (`urdf/medinav_carrier.urdf.xacro`), RViz'de model inceleme |
-| `medinav_navigation` | Ortak hastane haritası (`maps/`), robot başına AMCL + move_base (`launch/robot_navigation.launch`, `config/`), `navigation.launch`, filo koordinatörü `fleet_coordinator.py`, kontrol paneli `kontrol_paneli.py`, görev betiği `hastane_gorev.py`, deney betiği `benchmark.py`, ortak modül `src/medinav_navigation/fleet.py`, harita üreteci `build_map.py` |
+| `medinav_navigation` | Ortak hastane haritası (`maps/`), robot başına AMCL + move_base (`launch/robot_navigation.launch`, `config/`), `navigation.launch`, tek komutla tüm sistem `medinav.launch`, filo koordinatörü `fleet_coordinator.py`, kontrol paneli `kontrol_paneli.py`, görev betiği `hastane_gorev.py`, deney betiği `benchmark.py`, ortak modül `src/medinav_navigation/fleet.py`, harita üreteci `build_map.py` |
 | `turtlebot3_*` | TurtleBot3 açıklama, mesaj, bringup ve klavye teleop paketleri (depo içinde, ek kurulum gerektirmez) |
 | `models/` | Hastane ve insan modelleri: `Nurse`, `FemaleVisitorSit`, `MalePatientBed`, `BPCart`, `BedsideTable`, `Chair`, yürüyen siviller `Civilian_1` / `Civilian_2`, şarj istasyonu `ChargingStation` |
 
@@ -238,6 +238,24 @@ source ~/.bashrc
 ---
 
 ## 5. Çalıştırma Senaryoları
+
+### 5.0 Tek komutla tüm sistem
+Simülasyon, navigasyon, filo koordinatörü, kontrol paneli ve RViz tek komutla açılır:
+```bash
+roslaunch medinav_navigation medinav.launch
+```
+| Argüman | Varsayılan | Açıklama |
+|---|---|---|
+| `robot2` | `true` | `false`: yalnızca robot1 |
+| `humans` | `true` | Yürüyen hemşire ve ziyaretçiler |
+| `gui` | `true` | Gazebo arayüzü |
+| `rviz` / `panel` | `true` | RViz ve kontrol paneli |
+| `coordinator` | `true` | Filo koordinatörü ve görev dağıtıcı |
+| `koridor_hizi` / `oda_hizi` | `0.40` / `0.20` | Bölgeye göre en yüksek hız (m/s) |
+
+Örnek: `roslaunch medinav_navigation medinav.launch robot2:=false humans:=false`
+
+Aşağıdaki bölümler aynı sistemi parçalar hâlinde, ayrı terminallerde başlatmayı anlatır.
 
 ### 5.1 Hastane simülasyonunu başlatma
 ```bash
