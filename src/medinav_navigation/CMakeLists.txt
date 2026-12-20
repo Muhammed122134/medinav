@@ -13,6 +13,7 @@ catkin_install_python(PROGRAMS
   scripts/sim_initial_pose.py
   scripts/build_map.py
   scripts/kontrol_paneli.py
+  scripts/benchmark.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
