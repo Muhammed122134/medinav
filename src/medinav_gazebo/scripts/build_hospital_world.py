@@ -362,8 +362,8 @@ HUMANS = [
         (2.60, -4.60, 10.0),     # bekleme salonu, sandalye sirasinin (y -6.0) kuzeyi
         (1.80, -2.40, 0.0),
         (1.80, -0.90, 0.0),      # ana arter guney seridi
-        (10.00, -0.90, 0.0),     # dogu kavsak
-        (11.00, -0.30, 0.0),
+        (11.60, -0.90, 0.0),     # dogu kavsak; kavsak_dogu hedefinden (10.6, 0) 0.9 m uzakta
+        (11.70, -0.30, 0.0),
         (13.30, -0.30, 0.0),     # radyoloji kapisinin (y [-1, 1]) icerisi
         (14.20, -1.60, 8.0),     # radyoloji: MR masasi (x >= 15.25) ile konsol (y <= -3.0) arasi
     ]),

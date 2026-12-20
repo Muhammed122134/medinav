@@ -385,7 +385,9 @@ rosrun medinav_navigation build_map.py            # maps/hospital.pgm + hospital
   yapar. Rotalar `build_hospital_world.py` içindeki `HUMANS` listesindedir ve `hospital_locations.yaml` →
   `humans` altına yazılır. Gazebo `<actor>`'lerinin collision'ı olmadığı ve LDS LiDAR'ı onları göremediği için
   insanlar kinematik modellerdir; `human_walker.py` pozlarını `/gazebo/set_model_state` ile günceller.
-  İnsanlar önlerindeki robottan 1.1 m, diğer insandan 0.9 m mesafede durur; yol 10 s açılmazsa geri döner.
+  İnsanlar robota yol verir: yürüyüş şeritlerinde (±0.75 m) önlerindeki robottan 1.1 m, diğer insandan 0.9 m
+  mesafede durur; yandan veya arkadan 0.8 m içine yaklaşan robotta da durur. Rotalarındaki bir kapının 1.5 m
+  yakınında robot varsa kapıdan 2.6 m önce, kendi şeritlerinde beklerler. Yol 20 s açılmazsa geri dönerler.
 
 ---
 
