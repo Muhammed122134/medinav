@@ -561,7 +561,7 @@ Testler Ubuntu 20.04, ROS Noetic ve Gazebo 11 üzerinde \texttt{benchmark.py} be
 \subsection{Tek Robot Birim Turu}
 robot1, Hasta Odası~1'deki başlangıç noktasından Hasta Odası~3 \(\to\) Radyoloji \(\to\) Acil Triyaj \(\to\) Eczane \(\to\) Bekleme Salonu \(\to\) Hemşire İstasyonu \(\to\) Hasta Odası~4 \(\to\) Fizik Tedavi \(\to\) Hasta Odası~2 \(\to\) Başlangıç sırasıyla 10 birimi dolaşmıştır. Bir tur 187.4~m uzunluğundadır. Tur 3 kez tekrarlanmış, toplam 30 bacak ölçülmüştür (Tablo~\ref{tab:tek}, Şekil~\ref{fig:yorunge} ve \ref{fig:bacak}).
 
-30 bacağın tamamı başarıyla tamamlanmıştır. Hiçbir bacakta move\_base hedefi iptal etmemiş ve yeniden deneme gerekmemiştir. Sonuçlar yüksek tekrarlanabilirlik göstermektedir. Üç turun süreleri 808.0, 810.9 ve 813.9~s olmuş, aynı hedefe ait bacak sürelerinin standart sapması en fazla 2.7~s kalmıştır. Alınan yol, NavFn'in doğrudan çizdiği yoldan ortalama \%12 uzundur (\(\lambda=1.12\)). Bu fark, robotun odalara girip çıkarken kapı ortalama ara noktalarından geçmesinden kaynaklanır.
+30 bacağın tamamı başarıyla tamamlanmıştır. Robot hiçbir kapıda takılmamış ve hiçbir görev zaman aşımına düşmemiştir. Sonuçlar yüksek tekrarlanabilirlik göstermektedir. Üç turun süreleri 808.0, 810.9 ve 813.9~s olmuş, aynı hedefe ait bacak sürelerinin standart sapması en fazla 2.7~s kalmıştır. Alınan yol, NavFn'in doğrudan çizdiği yoldan ortalama \%12 uzundur (\(\lambda=1.12\)). Bu fark, robotun odalara girip çıkarken kapı ortalama ara noktalarından geçmesinden kaynaklanır.
 
 AMCL'nin ortalama konum hatası 5.6~cm, tüm testlerdeki en büyük hata 14.5~cm, ortalama yön hatası ise 0.6\textdegree'dir. Hata koridorda (5.2~cm), kapı bölgelerinde (5.4~cm) ve odalarda (6.0~cm) birbirine yakındır. Bu durum, dünyadan üretilen haritanın her bölgede geometriyle örtüştüğünü göstermektedir.
 
@@ -638,7 +638,7 @@ Hız \%99'luk dilim (koridor / oda) [m/s] & 0.399 / 0.200 \\
 \end{table}
 
 \subsection{Tartışma}
-Deneyler, ara raporda hedeflenen otonom birimler arası taşımanın tek katlı hastane ortamında güvenilir biçimde gerçekleştiğini göstermektedir. Otuz bacağın tamamı ilk denemede başarıyla tamamlanmıştır. Geliştirme sürecinde en çok sorun çıkaran dar kapı geçişlerinde hiçbir takılma yaşanmamıştır. Bu sonuç, kapı ortalama ara noktalarının ve ayarlanan şişirme parametrelerinin etkili olduğunu göstermektedir. Ayrıca ölçümler iki iyileştirme alanını ortaya koymuştur:
+Deneyler, ara raporda hedeflenen otonom birimler arası taşımanın tek katlı hastane ortamında güvenilir biçimde gerçekleştiğini göstermektedir. Otuz bacağın tamamı başarıyla tamamlanmıştır. Geliştirme sürecinde en çok sorun çıkaran dar kapı geçişlerinde hiçbir takılma yaşanmamıştır. Bu sonuç, kapı ortalama ara noktalarının ve ayarlanan şişirme parametrelerinin etkili olduğunu göstermektedir. Ayrıca ölçümler iki iyileştirme alanını ortaya koymuştur:
 
 \textit{1) Hedefteki konum hatası.} Son konum hatasının bir kısmı 15~cm toleransı aşmaktadır. Hasta taşıma için 20~cm mertebesindeki bir sapma kabul edilebilir olsa da yatak başı gibi hassas noktalarda hedef toleransı daraltılabilir. Bunun yanında robot hedefe yaklaşırken AMCL güncelleme eşikleri (0.2~m / 0.2~rad) düşürülebilir.
 
