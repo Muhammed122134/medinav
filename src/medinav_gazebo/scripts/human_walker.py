@@ -173,6 +173,18 @@ def main():
         time.sleep(0.1)
     rospy.wait_for_service("/gazebo/get_model_state")
     get_state = rospy.ServiceProxy("/gazebo/get_model_state", GetModelState, persistent=True)
+    # Dunyada olmayan insanlar (or. world:=hospital_oda4.world) atlanir; yoksa Gazebo her
+    # set_model_state icin hata basar. Modeller dunyayla birlikte yuklenir; 10 s pay birakilir.
+    deadline = time.time() + 10.0
+    missing = [w for w in walkers if not get_state(w.name, "world").success]
+    while missing and time.time() < deadline and not rospy.is_shutdown():
+        time.sleep(0.5)
+        missing = [w for w in missing if not get_state(w.name, "world").success]
+    if missing:
+        rospy.logwarn("Dunyada olmayan insanlar atlandi: %s", ", ".join(w.name for w in missing))
+        walkers = [w for w in walkers if w not in missing]
+    if not walkers:
+        return
     pub = rospy.Publisher("/gazebo/set_model_state", ModelState, queue_size=len(walkers) * 2)
     rospy.loginfo("Yuruyen insanlar: %s", ", ".join(w.label for w in walkers))
 

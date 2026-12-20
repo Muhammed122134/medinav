@@ -388,6 +388,10 @@ rosrun medinav_navigation build_map.py            # maps/hospital.pgm + hospital
   İnsanlar robota yol verir: yürüyüş şeritlerinde (±0.75 m) önlerindeki robottan 1.1 m, diğer insandan 0.9 m
   mesafede durur; yandan veya arkadan 0.8 m içine yaklaşan robotta da durur. Rotalarındaki bir kapının 1.5 m
   yakınında robot varsa kapıdan 2.6 m önce, kendi şeritlerinde beklerler. Yol 20 s açılmazsa geri dönerler.
+- **Bilinen sınır:** Robotun global costmap'i bir insanı son gördüğü yerde, insan lidar menzilinden (3.5 m)
+  çıktıktan sonra da engel olarak tutabilir. Robot o bölgeye 3.5 m yaklaşınca iz kendiliğinden silinir; hedef
+  ABORTED olursa görev katmanı costmap'i temizleyip yeniden dener. Elle temizlemek için:
+  `rosservice call /robot1/move_base/clear_costmaps`
 
 ---
 

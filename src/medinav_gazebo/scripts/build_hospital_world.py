@@ -428,6 +428,9 @@ LABELS = [
     ('ana_koridor',    'ANA KORİDOR',         -3.50,  0.00, 3.0, 0.75, 0.0),
     ('bati_kanat',     'BATI KANAT',         -10.60, -4.50, 3.0, 0.75, PI / 2),
     ('dogu_kanat',     'DOĞU KANAT',          10.60,  4.50, 3.0, 0.75, PI / 2),
+    # Sarj istasyonu plakasinin (on kenari y = -10.4) hemen onunde. Kendine ozgu yukseklik
+    # (0.65): ayni yukseklikteki tabelalar ortak puntoyla yazildigi icin digerlerini etkilemez.
+    ('sarj',           'ŞARJ İSTASYONU',     -10.60, -9.95, 2.8, 0.65, 0.0),
 ]
 # Girisi olmayan (kapali) alanlar: yalnizca isim; gri tabela, kontrol panelinde hedef degil
 CLOSED_LABELS = {'merdiven', 'personel', 'wc_bati', 'wc_dogu'}
