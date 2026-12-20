@@ -67,7 +67,7 @@ ve hasta konforunu gözeten bir otonom robota devretmenin simülasyon ortamında
 |---|---|
 | `medinav_gazebo` | Hastane dünyası (`worlds/`), birim/hedef konumları (`config/hospital_locations.yaml`), dünya üreteci (`scripts/build_hospital_world.py`), ana başlatma dosyası (`launch/hospital_world.launch`), namespace'li robot doğurma (`launch/spawn_robot.launch`) |
 | `medinav_description` | Waffle + taşıma platformu URDF/Xacro modeli (`urdf/medinav_carrier.urdf.xacro`), RViz'de model inceleme |
-| `medinav_navigation` | Ortak hastane haritası (`maps/`), robot başına AMCL + move_base (`launch/robot_navigation.launch`, `config/`), `navigation.launch`, filo koordinatörü `fleet_coordinator.py`, kontrol paneli `kontrol_paneli.py`, görev betiği `hastane_gorev.py`, ortak modül `src/medinav_navigation/fleet.py`, harita üreteci `build_map.py` |
+| `medinav_navigation` | Ortak hastane haritası (`maps/`), robot başına AMCL + move_base (`launch/robot_navigation.launch`, `config/`), `navigation.launch`, filo koordinatörü `fleet_coordinator.py`, kontrol paneli `kontrol_paneli.py`, görev betiği `hastane_gorev.py`, deney betiği `benchmark.py`, ortak modül `src/medinav_navigation/fleet.py`, harita üreteci `build_map.py` |
 | `turtlebot3_*` | TurtleBot3 açıklama, mesaj, bringup ve klavye teleop paketleri (depo içinde, ek kurulum gerektirmez) |
 | `models/` | Hastane ve insan modelleri: `Nurse`, `FemaleVisitorSit`, `MalePatientBed`, `BPCart`, `BedsideTable`, `Chair` |
 
@@ -373,6 +373,60 @@ rosrun medinav_gazebo build_hospital_world.py     # dünya + hedef noktaları + 
 rosrun medinav_navigation build_map.py            # maps/hospital.pgm + hospital.yaml
 ```
 
+### 5.10 Deney betiği: navigasyon başarımını ölçme
+
+`benchmark.py`, robota hastane birimleri arasında otomatik görevler verir ve her hedef için şunları ölçer:
+başarı, süre, alınan yol, hedefteki konum/yön hatası, AMCL konum hatası (Gazebo'daki gerçek konuma göre),
+ivme/sarsıntı (konfor) ve global planlama süresi. Her tur başlamadan önce robot başlangıç noktasına taşınır
+ve AMCL bu konuma ayarlanır. Bu sayede testler tekrarlanabilir.
+
+**Tek robot birim turu** (robot1 sırasıyla 10 birimi dolaşır, tur 3 kez tekrarlanır):
+```bash
+# T1: simülasyon (arayüzsüz, daha hızlı)
+roslaunch medinav_gazebo hospital_world.launch robot2:=false gui:=false
+# T2: navigasyon
+roslaunch medinav_navigation navigation.launch robot2:=false rviz:=false panel:=false
+# T3: deney
+rosrun medinav_navigation benchmark.py --senaryo tek --tekrar 3 --etiket tek
+```
+
+**İki robotlu karşılaşma senaryoları** (karşı karşıya, kesişen, kapı). Koordinatörün etkisini görmek için
+`coordinator:=false` ile de çalıştırılıp sonuçlar karşılaştırılabilir:
+```bash
+roslaunch medinav_gazebo hospital_world.launch gui:=false
+roslaunch medinav_navigation navigation.launch rviz:=false panel:=false
+rosrun medinav_navigation benchmark.py --senaryo filo --tekrar 5 --etiket koordinatorlu
+```
+
+| Argüman | Varsayılan | Açıklama |
+|---|---|---|
+| `--senaryo` | `tek` | `tek`, `filo` veya `hepsi` |
+| `--tekrar` | `3` | Her senaryonun tekrar sayısı |
+| `--etiket` | `deney` | Sonuç klasörünün adı |
+| `--zaman-asimi` | `240` | Bir hedef için en uzun süre (s) |
+| `--cikti` | `~/medinav_sonuclar` | Sonuçların yazılacağı klasör |
+
+Sonuçlar `~/medinav_sonuclar/<etiket>_<tarih>/` klasörüne yazılır:
+- `bacaklar.csv`: her hedef için tüm ölçümler
+- `yorunge.csv`: 20 Hz gerçek konum, AMCL tahmini ve hız kayıtları
+- `karsilasmalar.csv`: iki robotlu senaryolarda robotlar arası mesafe, temas, bekleme sayısı
+- `ozet.txt`: ortalama, standart sapma, en küçük ve en büyük değerler
+
+> Betik gerçek zamanlı simülasyonda robotu sürdüğü için bir tur yaklaşık 13–15 dakika sürer.
+> Gazebo'nun **Real Time Factor** değeri düşükse süre uzar. `gui:=false` ve `rviz:=false` ile
+> çalıştırmak işlemci yükünü azaltır.
+
+**Örnek sonuç** (tek robot, 3 tur, 30 hedef, toplam 562 m):
+
+| Metrik | Değer |
+|---|---|
+| Başarı oranı | 30/30 (%100) |
+| Bacak süresi | 81.1 ± 23.1 s |
+| Hedefte konum hatası | 11.6 ± 5.4 cm |
+| AMCL ortalama / en büyük hata | 5.6 / 14.5 cm |
+| Global planlama süresi | 22.3 ± 9.8 ms |
+| RMS ivme | 0.08 m/s² |
+
 ---
 
 ## 6. Depo Yapısı
@@ -392,6 +446,7 @@ medinav/
     │   ├── launch/  rviz/  urdf/
     ├── medinav_navigation/      # harita, AMCL, move_base, filo koordinatörü, görev betiği
     │   ├── config/  launch/  maps/  rviz/  scripts/
+    │   │   (scripts/benchmark.py: deney betiği, bkz. 5.10)
     │   └── src/medinav_navigation/fleet.py   # ortak modül: RobotAgent, hedef noktaları
     ├── turtlebot3_description/  turtlebot3_msgs/
     └── turtlebot3_bringup/      turtlebot3_teleop/
